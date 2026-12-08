@@ -29,11 +29,19 @@ function isQueueFull() {
 	);
 }
 
-async function withCheckSlot<T>(fn: () => Promise<T>): Promise<T> {
+async function withCheckSlot<T>(
+	fn: () => Promise<T>,
+	onAdmitted: () => void,
+): Promise<T> {
+	let waitForSlot: Promise<void> | undefined;
 	if (runningChecks >= MAX_PARALLEL_CHECKS) {
-		await new Promise<void>((resolve) => waitingChecks.push(resolve));
+		waitForSlot = new Promise<void>((resolve) => waitingChecks.push(resolve));
 	} else {
 		runningChecks++;
+	}
+	onAdmitted();
+	if (waitForSlot) {
+		await waitForSlot;
 	}
 	try {
 		return await fn();
@@ -116,7 +124,6 @@ router.get("/api/repochecker/", cookiesMiddleware(), async function (req, res) {
 	const branch = req.query.branch as string | undefined;
 	const checkId = ++lastCheckId;
 	const requestedAt = Date.now();
-	const queueState = `running: ${runningChecks}, queued: ${waitingChecks.length}`;
 
 	// The GitHub login is only needed for the log, so it is resolved in parallel
 	// to the check. Log lines are chained on it, which keeps them in order; all
@@ -126,8 +133,6 @@ router.get("/api/repochecker/", cookiesMiddleware(), async function (req, res) {
 			`#${checkId} by ${login} for ${JSON.stringify(url)}${branch ? ` (branch ${JSON.stringify(branch)})` : ""}`,
 	);
 	const log = (write: (what: string) => void) => void what.then(write);
-
-	log((what) => console.log(`Repochecker ${what} requested (${queueState})`));
 
 	// A proxy (e.g. nginx with its 60s default timeout) may give up before the check is done
 	res.on("close", () => {
@@ -143,22 +148,28 @@ router.get("/api/repochecker/", cookiesMiddleware(), async function (req, res) {
 
 	let startedAt = requestedAt;
 	try {
-		const result = await withCheckSlot(() => {
-			startedAt = Date.now();
-			const queued = seconds(requestedAt, startedAt);
-			log((what) =>
-				console.log(
-					`Repochecker ${what} started after ${queued} in queue`,
-				),
-			);
-			return runRepochecker({
-				queryStringParameters: {
-					url,
-					branch,
-					githubToken: ghToken,
-				},
-			});
-		});
+		const result = await withCheckSlot(
+			() => {
+				startedAt = Date.now();
+				const queued = seconds(requestedAt, startedAt);
+				log((what) =>
+					console.log(
+						`Repochecker ${what} started after ${queued} in queue`,
+					),
+				);
+				return runRepochecker({
+					queryStringParameters: {
+						url,
+						branch,
+						githubToken: ghToken,
+					},
+				});
+			},
+			() => {
+				const queueState = `running: ${runningChecks}, queued: ${waitingChecks.length}`;
+				log((what) => console.log(`Repochecker ${what} requested (${queueState})`));
+			},
+		);
 		const finishedAt = Date.now();
 		log((what) =>
 			console.log(

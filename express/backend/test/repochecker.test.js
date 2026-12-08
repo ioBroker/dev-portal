@@ -241,7 +241,7 @@ test("logs when the connection closes before the result is sent", async (t) => {
 });
 
 test("slow login lookups do not let requests bypass the queue limit", async (t) => {
-	t.mock.method(console, "log", () => {});
+	const log = t.mock.method(console, "log", () => {});
 	const pending = [];
 	t.mock.method(repochecker, "handler", (request, ctx, callback) => {
 		pending.push({ request, callback });
@@ -258,6 +258,15 @@ test("slow login lookups do not let requests bypass the queue limit", async (t) 
 	releaseLogins();
 	await tick();
 	assert.equal(pending.length, MAX_PARALLEL_CHECKS);
+	const requested = logLines(log).filter((line) => line.includes(" requested "));
+	assert.equal(requested.length, total);
+	for (let i = 0; i < total; i++) {
+		assert.ok(
+			requested[i].includes(
+				`by login-of-slow-${i} for "${url}" requested (running: ${Math.min(i + 1, MAX_PARALLEL_CHECKS)}, queued: ${Math.max(0, i + 1 - MAX_PARALLEL_CHECKS)})`,
+			),
+		);
+	}
 	await drain(pending);
 	await Promise.all(checks);
 	assert.ok(responses.slice(0, total).every((res) => res.statusCode === 200));
