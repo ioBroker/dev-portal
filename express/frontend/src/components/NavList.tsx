@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import {
 	CircularProgress,
 	Divider,
@@ -53,7 +54,15 @@ function NavListItem({
 			<ListItemIcon sx={{ alignItems: "center" }}>
 				<Tooltip title={isOpen ? "" : title}>{icon}</Tooltip>
 			</ListItemIcon>
-			<ListItemText primary={title} />
+			{/* the modern themes have narrower icons, so the text would peek out of the closed drawer */}
+			<ListItemText
+				primary={title}
+				sx={{
+					opacity: isOpen ? 1 : 0,
+					transition: "opacity 0.15s",
+					whiteSpace: "nowrap",
+				}}
+			/>
 		</ListItem>
 	);
 }

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { Button, IconButton } from "@mui/material";
 import { Link } from "react-router";
 

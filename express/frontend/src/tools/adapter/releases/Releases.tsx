@@ -1,8 +1,8 @@
 import {
 	Alert,
 	AlertTitle,
+	Box,
 	Button,
-	Hidden,
 	LinearProgress,
 	Link,
 	Paper,
@@ -309,8 +309,15 @@ export function Releases() {
 				</TableCell>
 				<TableCell>{row.version}</TableCell>
 				<TableCell>
-					<Hidden smDown>{row.date}</Hidden>
-					<Hidden mdUp>{row.shortDate}</Hidden>
+					<Box
+						component="span"
+						sx={{ display: { xs: "none", md: "inline" } }}
+					>
+						{row.date}
+					</Box>
+					<Box component="span" sx={{ display: { md: "none" } }}>
+						{row.shortDate}
+					</Box>
 				</TableCell>
 				<TableCell>
 					{row.commit && (

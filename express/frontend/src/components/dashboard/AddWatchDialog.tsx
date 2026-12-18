@@ -100,13 +100,16 @@ export function AddWatchDialog({
 							helperText={error}
 							label="Adapter Repository"
 							variant="outlined"
-							InputProps={{
-								...params.InputProps,
-								startAdornment: (
-									<InputAdornment position="start">
-										https://github.com/
-									</InputAdornment>
-								),
+							slotProps={{
+								...params.slotProps,
+								input: {
+									...params.slotProps.input,
+									startAdornment: (
+										<InputAdornment position="start">
+											https://github.com/
+										</InputAdornment>
+									),
+								},
 							}}
 						/>
 					)}

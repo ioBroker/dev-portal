@@ -198,7 +198,6 @@ export function GeneratorDialog(props: GeneratorDialogProps) {
 			scroll="paper"
 			maxWidth="md"
 			fullWidth
-			disableEscapeKeyDown={!canClose}
 			aria-labelledby="scroll-dialog-title"
 			aria-describedby="scroll-dialog-description"
 		>

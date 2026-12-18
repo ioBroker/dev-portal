@@ -13,6 +13,7 @@ import {
 	Typography,
 } from "@mui/material";
 import {
+	type JSX,
 	Fragment,
 	KeyboardEvent,
 	MouseEvent,

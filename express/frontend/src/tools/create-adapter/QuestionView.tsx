@@ -30,6 +30,7 @@ import {
 	StringPromptOptions,
 } from "enquirer";
 import {
+	type JSX,
 	ChangeEvent,
 	Dispatch,
 	SetStateAction,
