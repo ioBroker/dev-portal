@@ -229,7 +229,7 @@ export function hasDiscoverySupport(adapterName: string): Promise<boolean> {
 		const checkDiscoverySupport = async () => {
 			try {
 				await axios.get(
-					`https://cdn.jsdelivr.net/npm/iobroker.discovery/lib/adapters/` +
+					`https://cdn.jsdelivr.net/npm/iobroker.discovery/build/lib/adapters/` +
 						`${uc(adapterName)}.js`,
 				);
 				return true;

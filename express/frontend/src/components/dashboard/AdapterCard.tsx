@@ -207,8 +207,8 @@ export function AdapterDiscoveryButton() {
 		hasDiscoverySupport(name).then((d) => {
 			if (d) {
 				setDiscoveryLink(
-					`https://github.com/ioBroker/ioBroker.discovery/blob/master/lib/adapters/` +
-						`${uc(name)}.js`,
+					`https://github.com/ioBroker/ioBroker.discovery/blob/master/src/lib/adapters/` +
+						`${uc(name)}.ts`,
 				);
 			} else {
 				setDiscoveryLink(undefined);
