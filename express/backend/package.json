@@ -34,7 +34,7 @@
 		"@types/express": "^5.0.6",
 		"@types/libsodium-wrappers": "^0.7.14",
 		"@types/luxon": "^3.7.6",
-		"@types/node": "^22.20.8",
+		"@types/node": "^26.6.12",
 		"@types/ws": "^8.18.2",
 		"nodemon": "^3.1.14",
 		"ts-node": "^10.9.2",
