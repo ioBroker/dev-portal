@@ -6,7 +6,7 @@ import {
 } from "@iobroker/create-adapter";
 import createAdapter from "@iobroker/create-adapter/package.json";
 import { request } from "@octokit/request";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { createHash } from "crypto";
 import { Router } from "express";
 import { existsSync } from "fs";
@@ -59,9 +59,9 @@ router.get("/api/create-adapter/:id/:hash/:filename", async (req, res) => {
 		res.sendStatus(404);
 		return;
 	}
-	const archive = archiver("zip");
+	const archive = new ZipArchive();
 
-	archive.on("error", function (err) {
+	archive.on("error", function (err: Error) {
 		res.status(500).send({ error: err.message });
 	});
 

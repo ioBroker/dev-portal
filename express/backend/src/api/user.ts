@@ -89,12 +89,13 @@ router.put(
 
 			const user = { ...req.body };
 			delete user.login;
-			const result = await users.findOneAndUpdate(
+			// since driver 6 the document (before the update) is returned directly
+			const before = await users.findOneAndUpdate(
 				{ login },
 				{ $set: user },
 				{ upsert: true },
 			);
-			res.send(result.value);
+			res.send(before);
 		} catch (error: any) {
 			console.error(error);
 			res.status(500).send(error.message || error);

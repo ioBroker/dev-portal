@@ -29,6 +29,12 @@ updates:
           - dependency-name: "@types/node"
             update-types:
                 - "version-update:semver-major"
+          # TypeScript 7 has no JavaScript API any more. In the backend it would
+          # replace the TypeScript that typescript-eslint uses inside
+          # @iobroker/create-adapter, and generating adapters would fail.
+          - dependency-name: "typescript"
+            versions:
+                - ">=7"
       open-pull-requests-limit: 20
       assignees:
           - UncleSamSwiss

@@ -41,25 +41,24 @@ export abstract class WebSocketConnectionHandler<
 
 		client.on("error", (e) => this.logLocal("Client error", e));
 		client.on("close", (code, reason) => {
-			this.logLocal("Closed", code, reason);
+			this.logLocal("Closed", code, reason.toString());
 			rm(this.rootDir, { recursive: true, force: true }).catch((e) => {
 				e && this.logLocal("Rimraf error", e);
 			});
 		});
-		client.on("message", (data) => {
-			this.logLocal("Received message", data);
+		client.on("message", (data, isBinary) => {
+			this.logLocal(
+				"Received message",
+				isBinary ? data : data.toString(),
+			);
 			try {
 				let message: ClientServerMessage;
 
-				if (typeof data === "string") {
-					message = JSON.parse(data) as ClientServerMessage;
-				} else if (typeof data === "object") {
-					message = data as any as ClientServerMessage;
-				} else {
-					throw new Error(
-						`Wrong data type: ${typeof data} "${data}"`,
-					);
+				if (isBinary) {
+					throw new Error("Binary messages are not supported");
 				}
+				// since ws 8 text messages arrive as Buffer, not as string
+				message = JSON.parse(data.toString()) as ClientServerMessage;
 				this.handleMessage(message as T)
 					.catch((e) => {
 						console.error(e);
