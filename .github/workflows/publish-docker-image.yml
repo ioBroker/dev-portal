@@ -27,7 +27,7 @@ jobs:
                   echo "export const GIT_COMMIT = \"$(git rev-parse --short HEAD)\", GIT_BRANCH = \"$(git branch --show-current)\";" > express/frontend/src/version.ts
 
             - name: Set up Docker Buildx
-              uses: docker/setup-buildx-action@v3
+              uses: docker/setup-buildx-action@v4
 
             # Pull requests (e.g. from Dependabot) only build the image, so they need no write access
             - name: Log in to GitHub Container Registry
