@@ -22,7 +22,7 @@
 		"express": "^5.3.0",
 		"libsodium-wrappers": "^0.8.4",
 		"luxon": "~3.7.0",
-		"mongodb": "^4.17.2",
+		"mongodb": "^7.10.0",
 		"node-cache": "^5.1.2",
 		"universal-cookie-express": "^8.1.2",
 		"uuid": "^13.0.2",
