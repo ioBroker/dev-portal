@@ -16,13 +16,20 @@ You can reach the application (through a proxy) under http://localhost:8080/
 
 The orchestration is done using docker-compose.
 
-The docker image of the `express` application is hosted on GitHub, for this you need to login once with docker to the registry:
+The docker image of the `express` application is hosted in the GitHub Container Registry as `ghcr.io/iobroker/dev-portal/express`.
+The package is public, so pulling needs no login. Should it ever be made private, login once with docker to the registry:
 
 ```bash
-docker login docker.pkg.github.com
+docker login ghcr.io
 ```
 
-As the password you must use a [personal access token for your GitHub account](https://github.com/settings/tokens).
+As the password you must then use a [personal access token for your GitHub account](https://github.com/settings/tokens) with the `read:packages` scope.
+
+If you are migrating an existing server from the old registry `docker.pkg.github.com` (which no longer accepts new images), update the `image` of `express` in `docker-compose.yml` to the new name, then pull the image once and recreate the container:
+
+```bash
+docker-compose pull express && docker-compose up -d express
+```
 
 ### Running the server (PROD)
 
@@ -44,7 +51,7 @@ services:
     watchtower:
         environment:
             REPO_USER: "YourGitHubUserName"
-            REPO_PASS: "<personal access token (see above)>"
+            REPO_PASS: "<personal access token (see above), only needed for a private image>"
 ```
 
 2. In this root directory call `docker-compose pull && docker-compose up`
