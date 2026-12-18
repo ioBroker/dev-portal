@@ -1,3 +1,9 @@
+# Dependabot configuration
+# - @iobroker/create-adapter and @iobroker/repochecker are checked daily and come right away,
+#   because the portal runs them for adapter developers.
+# - All other npm dependencies wait 7 days (cooldown; security updates are not delayed)
+#   and come as one grouped pull request for minor and patch updates per folder.
+# Reference: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 version: 2
 updates:
     - package-ecosystem: npm
@@ -6,11 +12,23 @@ updates:
           interval: daily
           time: "04:00"
           timezone: Europe/Berlin
-      allow:
-          - dependency-name: "@iobroker/create-adapter"
-            dependency-type: "all"
-          - dependency-name: "@iobroker/repochecker"
-            dependency-type: "all"
+      cooldown:
+          default-days: 7
+          exclude:
+              - "@iobroker/*"
+      groups:
+          backend-dependencies:
+              patterns:
+                  - "*"
+              exclude-patterns:
+                  - "@iobroker/*"
+              update-types:
+                  - minor
+                  - patch
+      ignore:
+          - dependency-name: "@types/node"
+            update-types:
+                - "version-update:semver-major"
       open-pull-requests-limit: 20
       assignees:
           - UncleSamSwiss
@@ -22,10 +40,32 @@ updates:
           interval: daily
           time: "04:00"
           timezone: Europe/Berlin
-      allow:
-          - dependency-name: "@iobroker/create-adapter"
-            dependency-type: "all"
+      cooldown:
+          default-days: 7
+          exclude:
+              - "@iobroker/*"
+      groups:
+          frontend-dependencies:
+              patterns:
+                  - "*"
+              exclude-patterns:
+                  - "@iobroker/*"
+              update-types:
+                  - minor
+                  - patch
+      ignore:
+          - dependency-name: "@types/node"
+            update-types:
+                - "version-update:semver-major"
       open-pull-requests-limit: 20
       assignees:
           - UncleSamSwiss
       versioning-strategy: increase
+
+    - package-ecosystem: github-actions
+      directory: "/"
+      schedule:
+          interval: cron
+          timezone: Europe/Berlin
+          cronjob: "37 2 19 * *"
+      open-pull-requests-limit: 10
