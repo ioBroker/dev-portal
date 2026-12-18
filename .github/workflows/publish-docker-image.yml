@@ -1,6 +1,7 @@
 name: Publish Docker Image
 
 on:
+    workflow_dispatch: # Manually on demand
     push:
         branches:
             - "main"
