@@ -7,7 +7,7 @@
     "@emotion/styled": "^11.14.1",
     "@iobroker/adapter-react-v5": "^8.3.3",
     "@iobroker/create-adapter": "^3.1.5",
-    "@mui/icons-material": "^6.5.0",
+    "@mui/icons-material": "^9.6.0",
     "@mui/material": "^6.5.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
