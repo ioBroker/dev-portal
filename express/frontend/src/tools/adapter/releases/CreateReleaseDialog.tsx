@@ -3,8 +3,8 @@ import {
 	DialogContent,
 	DialogContentText,
 	DialogTitle,
-	Grid2,
 	MenuItem,
+	Stack,
 	TextField,
 } from "@mui/material";
 import { useEffect, useState } from "react";
@@ -26,10 +26,11 @@ import { BaseReleaseDialog } from "./BaseReleaseDialog";
 
 const releaseTypes: ReleaseType[] = ["patch", "minor", "major"];
 
-const gridSizes = {
-	xs: 8,
-	sm: 6,
-	md: 4,
+// the grid of MUI 9 has no column direction any more, so the fields are stacked with these widths
+const fieldWidths = {
+	xs: "66.67%",
+	sm: "50%",
+	md: "33.33%",
 };
 
 function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
@@ -60,8 +61,8 @@ function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
 	}, [info]);
 
 	return (
-		<Grid2 container direction="column" spacing={2}>
-			<Grid2 size={gridSizes}>
+		<Stack spacing={2}>
+			<Stack sx={{ width: fieldWidths }}>
 				<TextField
 					label="Current Version"
 					disabled
@@ -69,8 +70,8 @@ function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
 					value={version || ""}
 					variant="outlined"
 				/>
-			</Grid2>
-			<Grid2 size={gridSizes}>
+			</Stack>
+			<Stack sx={{ width: fieldWidths }}>
 				<TextField
 					select
 					fullWidth
@@ -86,8 +87,8 @@ function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
 						</MenuItem>
 					))}
 				</TextField>
-			</Grid2>
-		</Grid2>
+			</Stack>
+		</Stack>
 	);
 }
 

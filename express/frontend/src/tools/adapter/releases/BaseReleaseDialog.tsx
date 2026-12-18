@@ -19,11 +19,15 @@ export function BaseReleaseDialog({
 	return (
 		<Dialog
 			open
-			onClose={onClose}
+			onClose={(_event, reason) => {
+				// while busy, the dialog must not be closed with the escape key
+				if (!(busy && reason === "escapeKeyDown")) {
+					onClose();
+				}
+			}}
 			scroll="paper"
 			maxWidth="md"
 			fullWidth
-			disableEscapeKeyDown={busy}
 		>
 			{children}
 			<DialogActions>{renderButtons(onClose)}</DialogActions>

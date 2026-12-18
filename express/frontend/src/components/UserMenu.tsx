@@ -23,7 +23,7 @@ export function UserMenu(props: UserMenuProps) {
 	const { user, onLogout } = props;
 
 	const [open, setOpen] = useState(false);
-	const anchorRef = useRef<any>();
+	const anchorRef = useRef<any>(null);
 
 	const handleToggle = () => {
 		setOpen((prevOpen) => !prevOpen);

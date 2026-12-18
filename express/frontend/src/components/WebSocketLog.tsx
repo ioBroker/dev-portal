@@ -28,7 +28,7 @@ export function WebSocketLog(props: WebsocketLogProps) {
 
 	const { lastJsonMessage } = webSocket;
 
-	const logEndRef = useRef<any>();
+	const logEndRef = useRef<any>(null);
 
 	useEffect(() => {
 		if (!lastJsonMessage) {

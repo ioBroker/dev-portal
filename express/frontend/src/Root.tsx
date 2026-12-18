@@ -1,4 +1,4 @@
-import { ToggleThemeMenu } from "@iobroker/adapter-react-v5";
+import { ToggleThemeMenu } from "@iobroker/gui-components";
 import { Flag } from "@mui/icons-material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -157,7 +157,7 @@ export function Root() {
 					<ToggleThemeMenu
 						themeName={themeName}
 						toggleTheme={toggleTheme}
-						t={() => ""}
+						t={() => `Change color theme (current: ${themeName})`}
 					/>
 					{!user && (
 						<Button
@@ -176,8 +176,12 @@ export function Root() {
 					<Drawer
 						variant="permanent"
 						open={isOpen}
-						PaperProps={{
-							sx: { scrollbarWidth: isOpen ? undefined : "none" },
+						slotProps={{
+							paper: {
+								sx: {
+									scrollbarWidth: isOpen ? undefined : "none",
+								},
+							},
 						}}
 					>
 						<Box
