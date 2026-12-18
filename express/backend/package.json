@@ -26,7 +26,7 @@
 		"node-cache": "^5.1.2",
 		"universal-cookie-express": "^8.1.2",
 		"uuid": "^13.0.2",
-		"ws": "^7.5.15"
+		"ws": "^8.23.2"
 	},
 	"devDependencies": {
 		"@types/archiver": "^7.0.0",
@@ -36,7 +36,7 @@
 		"@types/luxon": "^3.7.6",
 		"@types/mongodb": "^4.0.7",
 		"@types/node": "^22.20.8",
-		"@types/ws": "^7.4.7",
+		"@types/ws": "^8.18.2",
 		"nodemon": "^3.1.14",
 		"ts-node": "^10.9.2",
 		"typescript": "^5.9.3"
