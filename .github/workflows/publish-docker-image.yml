@@ -5,9 +5,8 @@ on:
     push:
         branches:
             - "main"
+    # Pull requests against any branch, so stacked pull requests are built too (build only, no push)
     pull_request:
-        branches:
-            - "main"
 
 env:
     IMAGE: ghcr.io/iobroker/dev-portal/express

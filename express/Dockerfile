@@ -1,4 +1,4 @@
-FROM node:22-bookworm AS build-frontend
+FROM node:26-trixie AS build-frontend
 
 RUN mkdir -p /app/frontend
 WORKDIR /app/frontend
@@ -16,7 +16,7 @@ RUN npm run build
 
 
 
-FROM node:22-bookworm AS build-backend
+FROM node:26-trixie AS build-backend
 
 RUN mkdir -p /app
 WORKDIR /app
@@ -31,7 +31,7 @@ RUN npm run build
 
 
 
-FROM node:22-bookworm-slim
+FROM node:26-trixie-slim
 
 RUN apt update && apt install -y git
 
@@ -40,7 +40,7 @@ WORKDIR /app
 
 # copy package(-lock).json first and install (so it's only done when dependencies change)
 COPY --from=build-backend /app/*.json ./
-RUN npm ci --production
+RUN npm ci --omit=dev
 
 COPY --from=build-backend /app/build/ ./
 COPY --from=build-frontend /app/frontend/dist/ ./public/

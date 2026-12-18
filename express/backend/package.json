@@ -12,33 +12,32 @@
 	"author": "",
 	"license": "MIT",
 	"dependencies": {
-		"@iobroker/create-adapter": "^3.1.5",
+		"@iobroker/create-adapter": "^4.3.0",
 		"@iobroker/repochecker": "5.24.5",
 		"@octokit/request": "^10.0.19",
-		"archiver": "^7.0.1",
+		"archiver": "^8.0.0",
 		"axios": "^1.22.0",
 		"cors": "^2.8.6",
-		"cron": "^4.4.2",
+		"cron": "^5.0.0",
 		"express": "^5.3.0",
 		"libsodium-wrappers": "^0.8.4",
 		"luxon": "~3.7.0",
-		"mongodb": "^4.17.2",
+		"mongodb": "^7.10.1",
 		"node-cache": "^5.1.2",
 		"universal-cookie-express": "^8.1.2",
-		"uuid": "^13.0.2",
-		"ws": "^7.5.15"
+		"uuid": "^14.0.3",
+		"ws": "^8.23.4"
 	},
 	"devDependencies": {
-		"@types/archiver": "^7.0.0",
+		"@types/archiver": "^8.0.0",
 		"@types/cors": "^2.8.19",
 		"@types/express": "^5.0.6",
 		"@types/libsodium-wrappers": "^0.7.14",
 		"@types/luxon": "^3.7.6",
-		"@types/mongodb": "^4.0.7",
-		"@types/node": "^22.20.8",
-		"@types/ws": "^7.4.7",
+		"@types/node": "^26.6.12",
+		"@types/ws": "^8.18.2",
 		"nodemon": "^3.1.14",
 		"ts-node": "^10.9.2",
-		"typescript": "^5.9.3"
+		"typescript": "~6.0.3"
 	}
 }
