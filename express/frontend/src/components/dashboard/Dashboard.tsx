@@ -3,6 +3,7 @@ import {
 	Accordion,
 	AccordionDetails,
 	AccordionSummary,
+	Chip,
 	Typography,
 } from "@mui/material";
 import axios from "axios";
@@ -18,6 +19,7 @@ import {
 } from "../../contexts/AdapterListContext";
 import { useUserContext } from "../../contexts/UserContext";
 import { CardButton } from "../CardButton";
+import { CreateAdapterIcon, GitHubIcon } from "../Icons";
 import { AdapterCard } from "./AdapterCard";
 import { AddWatchDialog } from "./AddWatchDialog";
 import { CardGrid } from "./CardGrid";
@@ -79,7 +81,7 @@ export function Dashboard() {
 		if (!user) {
 			const loginCard = {
 				title: "Login Required",
-				img: "images/github.png",
+				icon: <GitHubIcon />,
 				text: `You must be logged in to see your adapters.`,
 				buttons: [<LoginButton />],
 			};
@@ -107,7 +109,7 @@ export function Dashboard() {
 			categories[MY_ADAPTERS_CATEGORY] = [
 				{
 					title: "No adapters found",
-					img: "images/adapter-creator.png",
+					icon: <CreateAdapterIcon />,
 					text: "You can create your first ioBroker adapter by answering questions in the Adapter Creator.",
 					buttons: [
 						<CardButton
@@ -159,6 +161,7 @@ export function Dashboard() {
 				res[index] = {
 					...card,
 					img: `https://www.iobroker.net/${page.logo}`,
+					imgCover: true,
 					text: `${card.text}\n \nLatest entry: ${page.title.en} (${date})`,
 				};
 
@@ -190,26 +193,55 @@ export function Dashboard() {
 						: title === FAVORITE_ADAPTERS_CATEGORY
 							? "favorites"
 							: "own";
+				const isAdapterList = cards.some((card) => !("title" in card));
 				return (
 					<Accordion
 						key={title}
 						expanded={!collapsed.includes(title)}
 						onChange={() => handleAccordion(title)}
+						disableGutters
+						elevation={0}
+						slotProps={{ heading: { component: "h2" } }}
+						sx={(theme) => ({
+							mb: 2,
+							border: "1px solid",
+							borderColor: theme.palette.divider,
+							borderRadius: "12px",
+							backgroundImage: "none",
+							"&:first-of-type, &:last-of-type": {
+								borderRadius: "12px",
+							},
+							"&::before": { display: "none" },
+						})}
 					>
 						<AccordionSummary
 							expandIcon={<ExpandMoreIcon />}
 							aria-controls={`${title}-content`}
 							id={`${title}-header`}
+							sx={{ px: 2, minHeight: 56 }}
 						>
-							<Typography variant="h5">{title}</Typography>
+							<Typography
+								component="span"
+								sx={{ fontSize: "1.1rem", fontWeight: 600 }}
+							>
+								{title}
+							</Typography>
+							{isAdapterList && (
+								<Chip
+									label={cards.length}
+									size="small"
+									sx={{ ml: 1, height: 22, fontWeight: 600 }}
+								/>
+							)}
 						</AccordionSummary>
-						<AccordionDetails>
+						<AccordionDetails sx={{ px: 2, pt: 0, pb: 2 }}>
 							<CardGrid
 								onAdd={
 									type === "watches"
 										? () => setOpenAddDialog(type)
 										: undefined
 								}
+								addText="Watch an adapter"
 							>
 								{cards.map((card) =>
 									"title" in card ? (

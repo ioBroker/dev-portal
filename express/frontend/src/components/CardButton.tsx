@@ -33,6 +33,7 @@ export function CardButton<T extends CardButtonProps>(props: T) {
 				<Button
 					size="small"
 					color="primary"
+					sx={{ textTransform: "none", fontWeight: 600 }}
 					{...buttonProps}
 					{...additionalProps}
 				>

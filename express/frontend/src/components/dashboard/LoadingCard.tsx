@@ -1,25 +1,20 @@
 import { Card, CircularProgress } from "@mui/material";
+import { raisedCardStyle } from "./DashboardCard";
 
 export function LoadingCard() {
 	return (
 		<Card
-			sx={{
+			elevation={0}
+			sx={(theme) => ({
+				...raisedCardStyle(theme),
 				height: "100%",
+				minHeight: 140,
 				display: "flex",
-				flexDirection: "column",
-			}}
-			raised={true}
+				alignItems: "center",
+				justifyContent: "center",
+			})}
 		>
-			<CircularProgress
-				size="50%"
-				sx={(theme) => ({
-					marginLeft: "25%",
-					[theme.breakpoints.up("sm")]: {
-						marginTop: "40%",
-						marginBottom: "40%",
-					},
-				})}
-			/>
+			<CircularProgress size={32} />
 		</Card>
 	);
 }

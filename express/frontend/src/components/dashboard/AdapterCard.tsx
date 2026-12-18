@@ -33,6 +33,7 @@ import {
 	AdapterCheckIcon,
 	DiscoveryIcon,
 	GitHubIcon,
+	IoBrokerIcon,
 	NpmIcon,
 	SentryIcon,
 	WeblateIcon,
@@ -67,6 +68,7 @@ export function AdapterCard({ type }: { type: AdapterListType }) {
 			title={`ioBroker.${name}`}
 			to={`/adapter/${repoName.owner}/${repoName.name}`}
 			img={info?.extIcon}
+			icon={<IoBrokerIcon />}
 			liked={isFavorite}
 			onLikeChanged={(liked) => {
 				if (liked) {
@@ -98,7 +100,6 @@ export function AdapterCard({ type }: { type: AdapterListType }) {
 				<AdapterSentryButton />,
 				<AdapterWeblateButton />,
 			]}
-			squareImg
 		/>
 	);
 }
