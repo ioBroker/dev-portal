@@ -1,3 +1,4 @@
+import StarIcon from "@mui/icons-material/Star";
 import { Paper } from "@mui/material";
 import { useEffect, useState } from "react";
 import { CardButton } from "../../components/CardButton";
@@ -14,6 +15,7 @@ import {
 	DashboardCard,
 	DashboardCardProps,
 } from "../../components/dashboard/DashboardCard";
+import { LatestIcon, StatisticsIcon } from "../../components/Icons";
 import { useAdapterContext } from "../../contexts/AdapterContext";
 import {
 	getAllRatings,
@@ -36,6 +38,7 @@ export function AdapterDashboard() {
 			const cards: DashboardCardProps[] = [];
 			cards.push({
 				title: "Releases",
+				icon: <LatestIcon />,
 				text: "Manage releases of your adapter.",
 				badges: {
 					"npm version": `https://img.shields.io/npm/v/iobroker.${name}.svg`,
@@ -47,6 +50,7 @@ export function AdapterDashboard() {
 			if (latest[name] || versions?.total) {
 				cards.push({
 					title: "Statistics",
+					icon: <StatisticsIcon />,
 					text: "Learn more about the usage and distribution of your adapter.",
 					to: "statistics",
 					buttons: [<CardButton text="Show" to="statistics" />],
@@ -55,6 +59,7 @@ export function AdapterDashboard() {
 			if (ratings[name]) {
 				cards.push({
 					title: "Ratings",
+					icon: <StarIcon />,
 					text: "Have a look at how users are rating your adapter.",
 					rating: ratings[name].rating,
 					to: "ratings",

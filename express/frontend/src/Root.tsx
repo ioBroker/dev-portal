@@ -217,10 +217,10 @@ export function Root() {
 					>
 						<Box sx={(theme) => theme.mixins.toolbar} />
 						<Container
-							maxWidth="lg"
+							maxWidth="xl"
 							sx={(theme) => ({
-								paddingTop: theme.spacing(4),
-								paddingBottom: theme.spacing(4),
+								paddingTop: theme.spacing(3),
+								paddingBottom: theme.spacing(3),
 							})}
 						>
 							<Outlet />
