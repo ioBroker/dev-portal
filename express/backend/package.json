@@ -15,7 +15,7 @@
 		"@iobroker/create-adapter": "^3.1.5",
 		"@iobroker/repochecker": "5.24.5",
 		"@octokit/request": "^10.0.19",
-		"archiver": "^7.0.1",
+		"archiver": "^8.0.0",
 		"axios": "^1.22.0",
 		"cors": "^2.8.6",
 		"cron": "^4.4.2",
@@ -29,7 +29,7 @@
 		"ws": "^7.5.15"
 	},
 	"devDependencies": {
-		"@types/archiver": "^7.0.0",
+		"@types/archiver": "^8.0.0",
 		"@types/cors": "^2.8.19",
 		"@types/express": "^5.0.6",
 		"@types/libsodium-wrappers": "^0.7.14",
