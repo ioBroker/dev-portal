@@ -12,7 +12,7 @@
 	"author": "",
 	"license": "MIT",
 	"dependencies": {
-		"@iobroker/create-adapter": "^3.1.5",
+		"@iobroker/create-adapter": "^4.3.0",
 		"@iobroker/repochecker": "5.24.5",
 		"@octokit/request": "^10.0.19",
 		"archiver": "^7.0.1",
