@@ -11,6 +11,7 @@ import {
 	Typography,
 } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "../contexts/LanguageContext";
 import { User } from "../lib/gitHub";
 import { LogoutIcon } from "./Icons";
 
@@ -21,6 +22,7 @@ interface UserMenuProps {
 
 export function UserMenu(props: UserMenuProps) {
 	const { user, onLogout } = props;
+	const t = useTranslation();
 
 	const [open, setOpen] = useState(false);
 	const anchorRef = useRef<any>(null);
@@ -105,7 +107,7 @@ export function UserMenu(props: UserMenuProps) {
 											<LogoutIcon fontSize="small" />
 										</ListItemIcon>
 										<Typography variant="inherit">
-											Logout
+											{t("Logout")}
 										</Typography>
 									</MenuItem>
 								</MenuList>

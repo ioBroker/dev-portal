@@ -38,6 +38,7 @@ import {
 	useState,
 } from "react";
 import Dropzone, { FileRejection } from "react-dropzone";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { AdapterSettingsView } from "./AdapterSettingsView";
 import { getQuestionMessage, getQuestionName } from "./common";
 
@@ -441,6 +442,7 @@ const SUPPORTED_IMAGE_TYPES: Record<string, string[]> = {
 
 export const IconUploadRenderer = (props: QuestionViewProps): JSX.Element => {
 	const { question, onAnswerChanged } = props;
+	const t = useTranslation();
 
 	const [value, setValue] = useValueState<UploadedIcon | undefined>(
 		props,
@@ -459,14 +461,16 @@ export const IconUploadRenderer = (props: QuestionViewProps): JSX.Element => {
 			if (!files || !files.length) {
 				if (rejected && rejected.length) {
 					throw new Error(
-						"File is rejected. May be wrong format or too big > 300k.",
+						t(
+							"File is rejected. May be wrong format or too big > 300k.",
+						),
 					);
 				}
 			}
 			const file = files[files.length - 1];
 
 			if (!file) {
-				throw new Error("No file found.");
+				throw new Error(t("No file found."));
 			}
 			const icon = new Promise<string>((resolve, reject) => {
 				const reader = new FileReader();
@@ -542,13 +546,13 @@ export const IconUploadRenderer = (props: QuestionViewProps): JSX.Element => {
 							) : null}
 							{isDragActive ? (
 								<FormHelperText>
-									Drop icon here...
+									{t("Drop icon here...")}
 								</FormHelperText>
 							) : (
 								<FormHelperText>
-									Drop your adapter icon here,
+									{t("Drop your adapter icon here,")}
 									<br />
-									or click to select a file to upload.
+									{t("or click to select a file to upload.")}
 								</FormHelperText>
 							)}
 						</Paper>

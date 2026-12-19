@@ -1,13 +1,15 @@
 import { alpha, ButtonBase, Typography } from "@mui/material";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { AddCardIcon } from "../Icons";
 
 export function AddCard({
 	onClick,
-	text = "Add",
+	text,
 }: {
 	onClick: () => void;
 	text?: string;
 }) {
+	const t = useTranslation();
 	return (
 		<ButtonBase
 			onClick={onClick}
@@ -31,7 +33,7 @@ export function AddCard({
 		>
 			<AddCardIcon sx={{ fontSize: 32 }} />
 			<Typography sx={{ fontSize: "0.82rem", fontWeight: 600 }}>
-				{text}
+				{text ?? t("Add")}
 			</Typography>
 		</ButtonBase>
 	);

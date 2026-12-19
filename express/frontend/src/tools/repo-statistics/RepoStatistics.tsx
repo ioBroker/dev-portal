@@ -29,6 +29,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Chart from "react-google-charts";
 import { useSearchParams } from "react-router";
 import { CardGrid } from "../../components/dashboard/CardGrid";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { useUserToken } from "../../contexts/UserContext";
 import { getApiUrl } from "../../lib/utils";
 
@@ -43,6 +44,7 @@ type StatisticsResponse = {
 	statistics: Record<string, Record<string, number>>;
 };
 
+// the sections, titles and descriptions are translated when shown
 const allStats: {
 	section: string;
 	stats: { name: string; title: string; description: string }[];
@@ -199,6 +201,7 @@ const defaultStats = [
 ];
 
 export function RepoStatistics() {
+	const t = useTranslation();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [statistics, setStatistics] = useState<
 		Record<string, StatisticsData[]>
@@ -289,9 +292,12 @@ export function RepoStatistics() {
 						flex: 1,
 					}}
 				>
-					Repository Statistics
+					{t("Repository Statistics")}
 				</Typography>
-				<IconButton onClick={() => setFiltersOpen(true)}>
+				<IconButton
+					onClick={() => setFiltersOpen(true)}
+					aria-label={t("Filter Statistics to Display")}
+				>
 					<Badge
 						badgeContent={
 							[...searchParams.entries()].filter(
@@ -306,7 +312,10 @@ export function RepoStatistics() {
 				{filtersOpen && (
 					<FilterDialog onClose={() => setFiltersOpen(false)} open />
 				)}
-				<IconButton onClick={() => setChooseStatsOpen(true)}>
+				<IconButton
+					onClick={() => setChooseStatsOpen(true)}
+					aria-label={t("Select Statistics to Display")}
+				>
 					<Badge
 						badgeContent={
 							getStatsFromSearchParams(searchParams).length
@@ -327,7 +336,7 @@ export function RepoStatistics() {
 				{selectedFilters.map(([key, value]) => (
 					<Chip
 						key={key}
-						label={`${getStatTitle(key)}: ${value}`}
+						label={`${t(getStatTitle(key))}: ${value}`}
 						sx={{ marginRight: 1, marginBottom: 1 }}
 						icon={<FilterIcon />}
 						onDelete={() => {
@@ -341,9 +350,9 @@ export function RepoStatistics() {
 			<Box sx={{ marginBottom: 1 }}>
 				{total !== undefined && (
 					<Typography>
-						{selectedFilters.length ? "Found" : "Total"}
-						{`: ${total} `}
-						GitHub Repositories
+						{selectedFilters.length
+							? t("Found: %s GitHub repositories", total)
+							: t("Total: %s GitHub repositories", total)}
 					</Typography>
 				)}
 			</Box>
@@ -354,7 +363,7 @@ export function RepoStatistics() {
 						onChange={(e) => setIncludeUnknown(e.target.checked)}
 					/>
 				}
-				label="Include unknown"
+				label={t("Include unknown")}
 			/>
 			{Object.entries(statistics).map(([section, stats]) => (
 				<Fragment key={section}>
@@ -364,7 +373,7 @@ export function RepoStatistics() {
 							marginBottom: 1,
 						}}
 					>
-						{section}
+						{t(section)}
 					</Typography>
 					<CardGrid>
 						{stats.map(({ name, data }) => (
@@ -381,6 +390,8 @@ export function RepoStatistics() {
 	);
 }
 
+const UNKNOWN_VALUE = "<unknown>";
+
 function addUnknown(data: GraphData, totalCount?: number): GraphData {
 	if (totalCount === undefined) {
 		return data;
@@ -395,11 +406,25 @@ function addUnknown(data: GraphData, totalCount?: number): GraphData {
 	if (unknownCount <= 0) {
 		return data;
 	}
-	return [...data, ["<unknown>", unknownCount]];
+	return [...data, [UNKNOWN_VALUE, unknownCount]];
 }
 
 function StatisticsCard({ name, data }: { name: string; data: GraphData }) {
+	const t = useTranslation();
 	const stat = useMemo(() => getStat(name), [name]);
+	// the header row is shown in the tooltips of the chart
+	const translatedData: GraphData = [
+		[t("Value"), t("Count")],
+		...data
+			.slice(1)
+			.map(
+				([value, count]) =>
+					[
+						value === UNKNOWN_VALUE ? t(UNKNOWN_VALUE) : value,
+						count,
+					] satisfies GraphData[number],
+			),
+	];
 	return (
 		<Card
 			key={name}
@@ -415,7 +440,7 @@ function StatisticsCard({ name, data }: { name: string; data: GraphData }) {
 					width="100%"
 					height="200px"
 					chartType="PieChart"
-					data={data}
+					data={translatedData}
 					options={{
 						is3D: true,
 						backgroundColor: "transparent",
@@ -435,9 +460,9 @@ function StatisticsCard({ name, data }: { name: string; data: GraphData }) {
 				}}
 			>
 				<Typography gutterBottom variant="h6" component="h2">
-					{stat?.title}
+					{stat && t(stat.title)}
 				</Typography>
-				<Typography>{stat?.description}</Typography>
+				<Typography>{stat && t(stat.description)}</Typography>
 			</CardContent>
 		</Card>
 	);
@@ -450,6 +475,7 @@ function ChooseStatsDialog({
 	open: boolean;
 	onClose: () => void;
 }) {
+	const t = useTranslation();
 	const [searchParams, setSearchParams] = useSearchParams();
 
 	const [selectedStats, setSelectedStats] = useState(() =>
@@ -480,7 +506,7 @@ function ChooseStatsDialog({
 			maxWidth="md"
 		>
 			<DialogTitle id="dialog-title">
-				Select Statistics to Display
+				{t("Select Statistics to Display")}
 			</DialogTitle>
 			<DialogContent>
 				<Grid container spacing={2}>
@@ -492,7 +518,7 @@ function ChooseStatsDialog({
 							}}
 							key={section}
 						>
-							<Typography variant="h6">{section}</Typography>
+							<Typography variant="h6">{t(section)}</Typography>
 							{stats.map(({ name, title }) => (
 								<Box key={name}>
 									<FormControlLabel
@@ -506,7 +532,7 @@ function ChooseStatsDialog({
 												}
 											/>
 										}
-										label={title}
+										label={t(title)}
 									/>
 								</Box>
 							))}
@@ -516,10 +542,10 @@ function ChooseStatsDialog({
 			</DialogContent>
 			<DialogActions>
 				<Button onClick={() => onClose()} color="primary">
-					Cancel
+					{t("Cancel")}
 				</Button>
 				<Button onClick={onOk} color="primary">
-					OK
+					{t("OK")}
 				</Button>
 			</DialogActions>
 		</Dialog>
@@ -549,6 +575,7 @@ function FilterDialog({
 	open: boolean;
 	onClose: () => void;
 }) {
+	const t = useTranslation();
 	const [searchParams, setSearchParams] = useSearchParams();
 
 	const [filters, setFilters] = useState(() =>
@@ -584,7 +611,7 @@ function FilterDialog({
 			maxWidth="sm"
 		>
 			<DialogTitle id="dialog-title">
-				Filter Statistics to Display
+				{t("Filter Statistics to Display")}
 			</DialogTitle>
 			<DialogContent>
 				{filters.map((filter) => (
@@ -615,14 +642,14 @@ function FilterDialog({
 			</DialogContent>
 			<DialogActions>
 				<Button onClick={() => onClose()} color="primary">
-					Cancel
+					{t("Cancel")}
 				</Button>
 				<Button
 					onClick={onOk}
 					color="primary"
 					disabled={filters.some(({ value }) => !value)}
 				>
-					OK
+					{t("OK")}
 				</Button>
 			</DialogActions>
 		</Dialog>
@@ -640,6 +667,7 @@ function StatisticsFilter({
 	onChange: (value: string) => void;
 	onDelete: () => void;
 }) {
+	const t = useTranslation();
 	const stat = useMemo(() => getStat(name), [name]);
 
 	const [options, setOptions] = useState<string[]>();
@@ -666,8 +694,8 @@ function StatisticsFilter({
 				renderInput={(params) => (
 					<TextField
 						{...params}
-						label={stat?.title}
-						helperText={stat?.description}
+						label={stat && t(stat.title)}
+						helperText={stat && t(stat.description)}
 						size="small"
 					/>
 				)}
@@ -677,6 +705,7 @@ function StatisticsFilter({
 			/>
 			<IconButton
 				onClick={onDelete}
+				aria-label={t("Delete")}
 				sx={{
 					alignSelf: "start",
 				}}
@@ -694,6 +723,7 @@ function AddFilterButton({
 	onAddFilter: (name: string) => void;
 	filters: { key: string; value: string }[];
 }) {
+	const t = useTranslation();
 	const [menuAnchor, setMenuAnchor] = useState<HTMLElement>();
 
 	const onMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -711,7 +741,7 @@ function AddFilterButton({
 				startIcon={<AddIcon />}
 				onClick={onMenuClick}
 			>
-				Filter
+				{t("Filter")}
 			</Button>
 			<Menu
 				anchorEl={menuAnchor}
@@ -726,7 +756,7 @@ function AddFilterButton({
 							}}
 							disabled
 						>
-							{section}
+							{t(section)}
 						</MenuItem>
 						{stats.map(({ name, title }) => (
 							<MenuItem
@@ -741,7 +771,7 @@ function AddFilterButton({
 								sx={{ ml: 2 }}
 								dense
 							>
-								{title}
+								{t(title)}
 							</MenuItem>
 						))}
 					</Fragment>

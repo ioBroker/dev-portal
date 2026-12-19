@@ -7,7 +7,7 @@ import {
 	Typography,
 } from "@mui/material";
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	AdapterContextProvider,
 	AdapterRepoName,
@@ -17,6 +17,7 @@ import {
 	AddableAdapterListType,
 	useAdapterList,
 } from "../../contexts/AdapterListContext";
+import { useLanguage } from "../../contexts/LanguageContext";
 import { useUserContext } from "../../contexts/UserContext";
 import { CardButton } from "../CardButton";
 import { CreateAdapterIcon, GitHubIcon } from "../Icons";
@@ -25,8 +26,14 @@ import { AddWatchDialog } from "./AddWatchDialog";
 import { CardGrid } from "./CardGrid";
 import { DashboardCard, DashboardCardProps } from "./DashboardCard";
 import { LoginButton } from "./LoginButton";
-import { getToolsCards, resourcesCards, socialCards } from "./static";
+import {
+	BlogEntry,
+	getResourcesCards,
+	getSocialCards,
+	getToolsCards,
+} from "./static";
 
+// the English names are the keys (also of the collapsed categories in the local storage), they are translated when shown
 const FAVORITE_ADAPTERS_CATEGORY = "Favorite Adapters";
 const MY_ADAPTERS_CATEGORY = "My Adapters";
 const WATCHED_ADAPTERS_CATEGORY = "Watched Adapters";
@@ -38,15 +45,11 @@ type DashboardCategories = Record<
 >;
 
 export function Dashboard() {
-	const { user, login } = useUserContext();
+	const { user } = useUserContext();
 	const { adapters, add } = useAdapterList();
+	const { language, t } = useLanguage();
 
-	const [categories, setCategories] = useState<DashboardCategories>(() => ({
-		Resources: resourcesCards,
-		Social: socialCards,
-		Tools: getToolsCards(!!user),
-		[MY_ADAPTERS_CATEGORY]: [],
-	}));
+	const [latestBlog, setLatestBlog] = useState<BlogEntry>();
 	const [collapsed, setCollapsed] = useState<ReadonlyArray<string>>(() => {
 		try {
 			return JSON.parse(
@@ -77,29 +80,24 @@ export function Dashboard() {
 		});
 	};
 
-	useEffect(() => {
+	const categories = useMemo(() => {
+		const categories: DashboardCategories = {
+			Resources: getResourcesCards(t, language, latestBlog),
+			Social: getSocialCards(t),
+			Tools: getToolsCards(t, !!user),
+		};
 		if (!user) {
-			const loginCard = {
-				title: "Login Required",
-				icon: <GitHubIcon />,
-				text: `You must be logged in to see your adapters.`,
-				buttons: [<LoginButton />],
-			};
-
-			setCategories({
-				Resources: resourcesCards,
-				Social: socialCards,
-				Tools: getToolsCards(false),
-				[MY_ADAPTERS_CATEGORY]: [loginCard],
-			});
-			return;
+			categories[MY_ADAPTERS_CATEGORY] = [
+				{
+					title: t("Login Required"),
+					icon: <GitHubIcon />,
+					text: t("You must be logged in to see your adapters."),
+					buttons: [<LoginButton />],
+				},
+			];
+			return categories;
 		}
 
-		const categories: DashboardCategories = {
-			Resources: resourcesCards,
-			Social: socialCards,
-			Tools: getToolsCards(true),
-		};
 		if (adapters.favorites?.length) {
 			categories[FAVORITE_ADAPTERS_CATEGORY] = adapters.favorites;
 		}
@@ -108,12 +106,14 @@ export function Dashboard() {
 		} else {
 			categories[MY_ADAPTERS_CATEGORY] = [
 				{
-					title: "No adapters found",
+					title: t("No adapters found"),
 					icon: <CreateAdapterIcon />,
-					text: "You can create your first ioBroker adapter by answering questions in the Adapter Creator.",
+					text: t(
+						"You can create your first ioBroker adapter by answering questions in the Adapter Creator.",
+					),
 					buttons: [
 						<CardButton
-							text="Open Adapter Creator"
+							text={t("Open Adapter Creator")}
 							to="/create-adapter"
 						/>,
 					],
@@ -121,54 +121,22 @@ export function Dashboard() {
 			];
 		}
 		categories[WATCHED_ADAPTERS_CATEGORY] = adapters.watches ?? [];
-		setCategories(categories);
-	}, [user, adapters, login]);
+		return categories;
+	}, [user, adapters, t, language, latestBlog]);
 
 	useEffect(() => {
-		const updateBlogCard = async () => {
+		const loadLatestBlog = async () => {
 			const url =
 				"https://raw.githubusercontent.com/ioBroker/ioBroker.docs/master/engine/front-end/public/blog.json";
 			const { data: blog } = await axios.get<{
-				pages: Record<
-					string,
-					{
-						date: string;
-						title: Record<string, string>;
-						logo: string;
-					}
-				>;
+				pages: Record<string, BlogEntry>;
 			}>(url);
 			const page = Object.values(blog.pages)[0];
-			if (!page) {
-				return;
+			if (page) {
+				setLatestBlog(page);
 			}
-			setCategories((old) => {
-				const res = old.Resources;
-				const index = res.findIndex(
-					(c) => "title" in c && c.title === "Blog",
-				);
-				if (index < 0) {
-					return old;
-				}
-				const card = res[index];
-				if (!("text" in card) || card.text.includes("\n")) {
-					return old;
-				}
-				const date = page.date.replace(
-					/^(\d{4})\.(\d{2})\.(\d{2})$/,
-					"$3.$2.$1",
-				);
-				res[index] = {
-					...card,
-					img: `https://www.iobroker.net/${page.logo}`,
-					imgCover: true,
-					text: `${card.text}\n \nLatest entry: ${page.title.en} (${date})`,
-				};
-
-				return { ...old };
-			});
 		};
-		updateBlogCard().catch(console.error);
+		loadLatestBlog().catch(console.error);
 	}, []);
 
 	return (
@@ -224,7 +192,7 @@ export function Dashboard() {
 								component="span"
 								sx={{ fontSize: "1.1rem", fontWeight: 600 }}
 							>
-								{title}
+								{t(title)}
 							</Typography>
 							{isAdapterList && (
 								<Chip
@@ -241,7 +209,7 @@ export function Dashboard() {
 										? () => setOpenAddDialog(type)
 										: undefined
 								}
-								addText="Watch an adapter"
+								addText={t("Watch an adapter")}
 							>
 								{cards.map((card) =>
 									"title" in card ? (

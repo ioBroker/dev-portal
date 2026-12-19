@@ -21,6 +21,7 @@ import {
 	WebSocketLog,
 } from "../../../components/WebSocketLog";
 import { useAdapterContext } from "../../../contexts/AdapterContext";
+import { useTranslation } from "../../../contexts/LanguageContext";
 import { getWebSocketUrl } from "../../../lib/utils";
 import { BaseReleaseDialog } from "./BaseReleaseDialog";
 
@@ -35,6 +36,7 @@ const fieldWidths = {
 
 function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
 	const { onSelected } = props;
+	const t = useTranslation();
 	const [type, setType] = useState<ReleaseType>();
 	const { info } = useAdapterContext();
 	const [version, setVersion] = useState<string>();
@@ -64,7 +66,7 @@ function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
 		<Stack spacing={2}>
 			<Stack sx={{ width: fieldWidths }}>
 				<TextField
-					label="Current Version"
+					label={t("Current Version")}
 					disabled
 					fullWidth
 					value={version || ""}
@@ -75,10 +77,10 @@ function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
 				<TextField
 					select
 					fullWidth
-					label="New Version"
+					label={t("New Version")}
 					value={type || ""}
 					onChange={handleChange}
-					helperText="Please select the version to create"
+					helperText={t("Please select the version to create")}
 					variant="outlined"
 				>
 					{versions.map((version) => (
@@ -94,6 +96,7 @@ function SelectVersion(props: { onSelected: (type?: ReleaseType) => void }) {
 
 export function CreateReleaseDialog() {
 	const { name, repo } = useAdapterContext();
+	const t = useTranslation();
 
 	const webSocket = useWebSocket(getWebSocketUrl("release"));
 
@@ -125,10 +128,10 @@ export function CreateReleaseDialog() {
 		setDone(true);
 		setBusy(false);
 		if (msg.result) {
-			appendLog("Completed successfully", "green");
+			appendLog(t("Completed successfully"), "green");
 			setResultLink(msg.resultLink);
 		} else {
-			appendLog("Failed", "red");
+			appendLog(t("Failed"), "red");
 		}
 	};
 
@@ -145,7 +148,7 @@ export function CreateReleaseDialog() {
 							color="primary"
 							startIcon={<GitHubIcon />}
 						>
-							Show Workflow
+							{t("Show Workflow")}
 						</Button>
 					)}
 					<Button
@@ -153,7 +156,7 @@ export function CreateReleaseDialog() {
 						disabled={busy}
 						color="primary"
 					>
-						{step === "choose" ? "Cancel" : "Close"}
+						{step === "choose" ? t("Cancel") : t("Close")}
 					</Button>
 					{step === "choose" && (
 						<Button
@@ -161,13 +164,15 @@ export function CreateReleaseDialog() {
 							disabled={!type}
 							color="primary"
 						>
-							Start
+							{t("Start")}
 						</Button>
 					)}
 				</>
 			)}
 		>
-			<DialogTitle>Create new release of ioBroker.{name}</DialogTitle>
+			<DialogTitle>
+				{t("Create new release of ioBroker.%s", name)}
+			</DialogTitle>
 			<DialogContent dividers>
 				<DialogContentText style={{ minHeight: "60vh" }}>
 					{step === "choose" && (

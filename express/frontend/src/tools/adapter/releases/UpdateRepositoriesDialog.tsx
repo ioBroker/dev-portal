@@ -28,6 +28,7 @@ import {
 	WebSocketLog,
 } from "../../../components/WebSocketLog";
 import { useAdapterContext } from "../../../contexts/AdapterContext";
+import { useTranslation } from "../../../contexts/LanguageContext";
 import { useUserContext, useUserToken } from "../../../contexts/UserContext";
 import { GitHubComm } from "../../../lib/gitHub";
 import { checkAdapter } from "../../../lib/ioBroker";
@@ -51,6 +52,7 @@ function AdapterCheckStep(props: {
 	const [pullRequestUrl, setPullRequestUrl] = useState<string>();
 	const token = useUserToken();
 	const { name, repo } = useAdapterContext();
+	const t = useTranslation();
 
 	useEffect(() => {
 		// check the diffs for an add (line starts with "+") of this adapter
@@ -104,10 +106,6 @@ function AdapterCheckStep(props: {
 	}, [errors, pullRequestUrl, onSuccess]);
 
 	if (pullRequestUrl) {
-		const text =
-			action === "to-latest"
-				? `add ioBroker.${name} to beta/latest`
-				: `update the stable version of ioBroker.${name}`;
 		return (
 			<Alert
 				severity="error"
@@ -118,26 +116,34 @@ function AdapterCheckStep(props: {
 						target="_blank"
 						href={pullRequestUrl}
 					>
-						Show
+						{t("Show")}
 					</Button>
 				}
 			>
-				<AlertTitle>Open pull request</AlertTitle>
-				You already have an open pull request to {text}.
+				<AlertTitle>{t("Open pull request")}</AlertTitle>
+				{action === "to-latest"
+					? t(
+							"You already have an open pull request to add ioBroker.%s to beta/latest.",
+							name,
+						)
+					: t(
+							"You already have an open pull request to update the stable version of ioBroker.%s.",
+							name,
+						)}
 			</Alert>
 		);
 	}
 	if (!errors) {
 		return (
 			<>
-				We are checking your adapter for issues, please wait...
+				{t("We are checking your adapter for issues, please wait...")}
 				<LinearProgress />
 			</>
 		);
 	}
 	return (
 		<>
-			Please fix the following errors before you can continue:
+			{t("Please fix the following errors before you can continue:")}
 			<TableContainer>
 				<Table size="small">
 					<TableBody>
@@ -166,6 +172,7 @@ export function UpdateRepositoriesDialog(props: UpdateRepositoriesDialogProps) {
 	const { version } = useParams<"version">();
 	const { user } = useUserContext();
 	const { name, repo } = useAdapterContext();
+	const t = useTranslation();
 
 	const webSocket = useWebSocket(getWebSocketUrl(action));
 
@@ -207,17 +214,21 @@ export function UpdateRepositoriesDialog(props: UpdateRepositoriesDialogProps) {
 		setDone(true);
 		setBusy(false);
 		if (msg.result) {
-			appendLog("Completed successfully", "green");
+			appendLog(t("Completed successfully"), "green");
 			setResultLink(msg.resultLink);
 		} else {
-			appendLog("Failed", "red");
+			appendLog(t("Failed"), "red");
 		}
 	};
 
 	const title =
 		action === "to-latest"
-			? `Add ioBroker.${name} to beta/latest`
-			: `Update ioBroker.${name} to ${version} in stable`;
+			? t("Add ioBroker.%s to beta/latest repository", name)
+			: t(
+					"Update ioBroker.%s to %s in stable repository",
+					name,
+					version ?? "",
+				);
 	return (
 		<BaseReleaseDialog
 			busy={busy}
@@ -231,7 +242,7 @@ export function UpdateRepositoriesDialog(props: UpdateRepositoriesDialogProps) {
 							color="primary"
 							startIcon={<GitHubIcon />}
 						>
-							Show Pull Request
+							{t("Show Pull Request")}
 						</Button>
 					)}
 					<Button
@@ -239,12 +250,12 @@ export function UpdateRepositoriesDialog(props: UpdateRepositoriesDialogProps) {
 						disabled={busy}
 						color="primary"
 					>
-						{step === "check" ? "Cancel" : "Close"}
+						{step === "check" ? t("Cancel") : t("Close")}
 					</Button>
 				</>
 			)}
 		>
-			<DialogTitle>{title} repository</DialogTitle>
+			<DialogTitle>{title}</DialogTitle>
 			<DialogContent dividers>
 				<DialogContentText style={{ minHeight: "60vh" }}>
 					{step === "check" && (

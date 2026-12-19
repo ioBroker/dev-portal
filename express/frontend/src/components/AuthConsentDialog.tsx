@@ -6,8 +6,10 @@ import {
 	DialogContentText,
 	DialogTitle,
 } from "@mui/material";
+import { useTranslation } from "../contexts/LanguageContext";
 
 export interface AuthConsentDialogProps {
+	/** What the extended access is needed for, already translated: "To %s we need ..." */
 	reason: string;
 	actions: string[];
 	open: boolean;
@@ -17,37 +19,40 @@ export interface AuthConsentDialogProps {
 
 export function AuthConsentDialog(props: AuthConsentDialogProps) {
 	const { reason, actions, open, onContinue, onCancel } = props;
+	const t = useTranslation();
 	return (
 		<Dialog open={open} onClose={onCancel}>
 			<DialogTitle>
-				Allow extended access to your GitHub account?
+				{t("Allow extended access to your GitHub account?")}
 			</DialogTitle>
 			<DialogContent>
 				<DialogContentText>
-					To {reason} we need extended permissions for your GitHub
-					account.
+					{t(
+						"To %s we need extended permissions for your GitHub account.",
+						reason,
+					)}
 					<br />
-					We will do the following:
+					{t("We will do the following:")}
 					<ul>
 						{actions.map((action) => (
 							<li key={action}>{action}</li>
 						))}
 					</ul>
-					No interaction with your repositories will ever be made
-					without this prompt showing up.
+					{t(
+						"No interaction with your repositories will ever be made without this prompt showing up.",
+					)}
 					<br />
-					If you click "Agree", you will be forwarded to GitHub for
-					authentication. The received authentication token is never
-					transmitted to anybody but GitHub and will not be stored by
-					this website.
+					{t(
+						'If you click "Agree", you will be forwarded to GitHub for authentication. The received authentication token is never transmitted to anybody but GitHub and will not be stored by this website.',
+					)}
 				</DialogContentText>
 			</DialogContent>
 			<DialogActions>
 				<Button onClick={onCancel} color="primary">
-					Disagree
+					{t("Disagree")}
 				</Button>
 				<Button onClick={onContinue} color="primary" autoFocus>
-					Agree
+					{t("Agree")}
 				</Button>
 			</DialogActions>
 		</Dialog>

@@ -3,6 +3,7 @@ import { createBrowserRouter, useRouteError } from "react-router";
 import { App } from "./App";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { LoginButton } from "./components/dashboard/LoginButton";
+import { useTranslation } from "./contexts/LanguageContext";
 import { UserTokenMissingError } from "./contexts/UserContext";
 import { AdapterDashboard } from "./tools/adapter/AdapterDashboard";
 import { AdapterDetails } from "./tools/adapter/AdapterDetails";
@@ -104,11 +105,12 @@ export const router = createBrowserRouter([
 
 function ErrorBoundary() {
 	let error = useRouteError();
+	const t = useTranslation();
 	if (error instanceof UserTokenMissingError) {
 		return (
 			<Paper sx={{ padding: 2 }}>
-				<Typography variant="h4">Not logged in</Typography>
-				<p>You need to be logged in to access this page.</p>
+				<Typography variant="h4">{t("Not logged in")}</Typography>
+				<p>{t("You need to be logged in to access this page.")}</p>
 				<p>
 					<LoginButton variant="contained" />
 				</p>

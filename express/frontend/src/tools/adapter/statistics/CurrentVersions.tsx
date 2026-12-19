@@ -1,6 +1,7 @@
 import Chart from "react-google-charts";
 import { Box, CircularProgress, Typography } from "@mui/material";
 import { useAdapterContext } from "../../../contexts/AdapterContext";
+import { useTranslation } from "../../../contexts/LanguageContext";
 import { useEffect, useState } from "react";
 import { getCurrentVersions } from "../../../lib/ioBroker";
 
@@ -8,30 +9,31 @@ type GraphData = [string, string | number][];
 
 export function CurrentVersions() {
 	const { name } = useAdapterContext();
-	const [graphData, setGraphData] = useState<GraphData>();
+	const t = useTranslation();
+	const [versions, setVersions] = useState<[string, number][]>();
 
 	useEffect(() => {
-		setGraphData(undefined);
+		setVersions(undefined);
 		const loadHistory = async () => {
 			const stats = await getCurrentVersions(name);
-			const data: GraphData = [["Version", "Count"]];
-			for (const [version, count] of Object.entries(
-				stats.versions,
-			).reverse()) {
-				data.push([version, count]);
-			}
-			setGraphData(data);
+			setVersions(Object.entries(stats.versions).reverse());
 		};
 		loadHistory().catch((e) => {
 			console.error(e);
-			setGraphData(undefined);
+			setVersions(undefined);
 		});
 	}, [name]);
+
+	// the header row is shown in the tooltips of the chart
+	const graphData: GraphData | undefined = versions && [
+		[t("Version"), t("Count")],
+		...versions,
+	];
 
 	return (
 		<Box>
 			<Typography variant="h6" gutterBottom>
-				Currently installed versions
+				{t("Currently installed versions")}
 			</Typography>
 			<Chart
 				width="100%"

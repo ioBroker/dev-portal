@@ -21,11 +21,13 @@ import {
 } from "@mui/material";
 import { Outlet, Link as RouterLink } from "react-router";
 import { GitHubIcon } from "./components/Icons";
+import { LanguageMenu } from "./components/LanguageMenu";
 import { NavList } from "./components/NavList";
 import { ReloadPageSnackbar } from "./components/ReloadPageSnackbar";
 import { UserMenu } from "./components/UserMenu";
 import { useDrawerContext } from "./contexts/DrawerContext";
 import { useIoBrokerThemeContext } from "./contexts/IoBrokerThemeContext";
+import { useTranslation } from "./contexts/LanguageContext";
 import { useUserContext } from "./contexts/UserContext";
 import { GIT_BRANCH, GIT_COMMIT } from "./version";
 
@@ -105,6 +107,7 @@ export function Root() {
 	const { user, isReady, login, logout } = useUserContext();
 	const { isOpen, toggle } = useDrawerContext();
 	const { themeName, toggle: toggleTheme } = useIoBrokerThemeContext();
+	const t = useTranslation();
 
 	return (
 		<Box sx={{ display: "flex" }}>
@@ -115,7 +118,7 @@ export function Root() {
 					<IconButton
 						edge="start"
 						color="inherit"
-						aria-label="open drawer"
+						aria-label={t("Open menu")}
 						onClick={toggle}
 						sx={{
 							marginRight: 5,
@@ -186,12 +189,15 @@ export function Root() {
 						style={{ opacity: 0.3 }}
 						sx={{ display: { sm: "flex", xs: "none" } }}
 					>
-						Report Issue
+						{t("Report Issue")}
 					</Button>
+					<LanguageMenu />
 					<ToggleThemeMenu
 						themeName={themeName}
 						toggleTheme={toggleTheme}
-						t={() => `Change color theme (current: ${themeName})`}
+						t={() =>
+							t("Change color theme (current: %s)", themeName)
+						}
 					/>
 					{!user && (
 						<Button
@@ -199,7 +205,7 @@ export function Root() {
 							startIcon={<GitHubIcon />}
 							onClick={login}
 						>
-							Login
+							{t("Login")}
 						</Button>
 					)}
 					{user && <UserMenu user={user} onLogout={logout} />}
@@ -227,7 +233,10 @@ export function Root() {
 								...theme.mixins.toolbar,
 							})}
 						>
-							<IconButton onClick={toggle}>
+							<IconButton
+								onClick={toggle}
+								aria-label={t("Close menu")}
+							>
 								<ChevronLeftIcon />
 							</IconButton>
 						</Box>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CardButton } from "../../components/CardButton";
 import { CardGrid } from "../../components/dashboard/CardGrid";
@@ -6,88 +6,95 @@ import {
 	DashboardCard,
 	DashboardCardProps,
 } from "../../components/dashboard/DashboardCard";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { AnswersWithoutTarget, STORAGE_KEY_CURRENT_ANSWERS } from "./common";
+
+/** The adapter of the answers kept from the last time the creator was used */
+function getSavedAdapter(): { name: string; icon?: string } | undefined {
+	try {
+		const currentAnswers = window.localStorage.getItem(
+			STORAGE_KEY_CURRENT_ANSWERS,
+		);
+		if (!currentAnswers) {
+			return undefined;
+		}
+		const answers = JSON.parse(currentAnswers) as AnswersWithoutTarget;
+		if (!answers.adapterName) {
+			return undefined;
+		}
+		const icon = answers.icon?.data;
+		return {
+			name: answers.adapterName,
+			icon: typeof icon === "string" ? icon : undefined,
+		};
+	} catch (e) {
+		console.error(e);
+		return undefined;
+	}
+}
 
 export function StartCreateAdapter() {
 	const navigate = useNavigate();
+	const t = useTranslation();
+	const [savedAdapter, setSavedAdapter] = useState(getSavedAdapter);
 
 	const onClickWizard = () => {
 		window.localStorage.removeItem(STORAGE_KEY_CURRENT_ANSWERS);
 		navigate(`./wizard`);
 	};
 
-	const [cards, setCards] = useState<DashboardCardProps[]>([
+	const cards: DashboardCardProps[] = [];
+	if (savedAdapter) {
+		cards.push({
+			title: t("Continue with ioBroker.%s", savedAdapter.name),
+			img: savedAdapter.icon ?? "images/adapter-creator.png",
+			text: t(
+				"Continue the online wizard for ioBroker.%s with all your answers from the last time you used the creator.",
+				savedAdapter.name,
+			),
+			to: `./wizard`,
+			buttons: [<CardButton text={t("Continue")} to={`./wizard`} />],
+			onClose: () => {
+				window.localStorage.removeItem(STORAGE_KEY_CURRENT_ANSWERS);
+				setSavedAdapter(undefined);
+			},
+		});
+	}
+	cards.push(
 		{
-			title: "Create New Adapter Online",
+			title: t("Create New Adapter Online"),
 			img: "images/adapter-creator.png",
-			text: "This web tool allows you to generate adapter code and either download it as a zip file or upload it to a new GitHub repository.",
+			text: t(
+				"This web tool allows you to generate adapter code and either download it as a zip file or upload it to a new GitHub repository.",
+			),
 			onClick: onClickWizard,
 			buttons: [
-				<CardButton text="Let's get started" onClick={onClickWizard} />,
+				<CardButton
+					text={t("Let's get started")}
+					onClick={onClickWizard}
+				/>,
 			],
 		},
 		{
-			title: "Local Command Line",
+			title: t("Local Command Line"),
 			img: "images/command-line.svg",
-			text: "You can create a new adapter locally by running\n'npx @iobroker/create-adapter'\nin your terminal or cmd.",
+			text: t(
+				"You can create a new adapter locally by running\n'npx @iobroker/create-adapter'\nin your terminal or cmd.",
+			),
 			url: "https://github.com/ioBroker/create-adapter#readme",
 			buttons: [
 				<CardButton
-					text="Learn more"
+					text={t("Learn more")}
 					url="https://github.com/ioBroker/create-adapter#readme"
 				/>,
 			],
 		},
-	]);
-
-	useEffect(() => {
-		const removeContinueCard = () => {
-			setCards((c) => {
-				if (c.length === 3) {
-					c.shift();
-				}
-				return [...c];
-			});
-		};
-		const currentAnswers = window.localStorage.getItem(
-			STORAGE_KEY_CURRENT_ANSWERS,
-		);
-		if (currentAnswers) {
-			const answers = JSON.parse(currentAnswers) as AnswersWithoutTarget;
-			if (answers.adapterName) {
-				const icon = answers.icon?.data;
-				const handleClose = () => {
-					window.localStorage.removeItem(STORAGE_KEY_CURRENT_ANSWERS);
-					removeContinueCard();
-				};
-				const card = {
-					title: `Continue with ioBroker.${answers.adapterName}`,
-					img:
-						typeof icon === "string"
-							? icon
-							: "images/adapter-creator.png",
-					squareImg: typeof icon === "string",
-					text: `Continue the online wizard for ioBroker.${answers.adapterName} with all your answers from the last time you used the creator.`,
-					to: `./wizard`,
-					buttons: [<CardButton text="Continue" to={`./wizard`} />],
-					onClose: handleClose,
-				};
-				setCards((c) => {
-					if (c.length === 3) {
-						c.shift();
-					}
-					return [card, ...c];
-				});
-			} else {
-				removeContinueCard();
-			}
-		}
-	}, []);
+	);
 
 	return (
 		<CardGrid>
 			{cards.map((card) => (
-				<DashboardCard {...card} />
+				<DashboardCard key={card.title} {...card} />
 			))}
 		</CardGrid>
 	);

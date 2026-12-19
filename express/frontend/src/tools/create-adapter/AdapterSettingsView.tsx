@@ -20,6 +20,7 @@ import {
 	TableRow,
 } from "@mui/material";
 import { type JSX, Dispatch, useState } from "react";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { QuestionViewProps, useValueState } from "./QuestionView";
 
 const textSize = 5;
@@ -32,6 +33,7 @@ export const AdapterSettingOption = (props: {
 	onChange: (option?: AdapterSelectOption) => void;
 }): JSX.Element => {
 	const { option, canDelete, onChange } = props;
+	const t = useTranslation();
 	const [text, setText] = useState(option.text);
 	const [value, setValue] = useState(option.value);
 
@@ -55,7 +57,7 @@ export const AdapterSettingOption = (props: {
 			<Grid size={buttonSize}>
 				<IconButton
 					size="small"
-					aria-label="delete"
+					aria-label={t("Delete")}
 					onClick={() => onChange()}
 					disabled={!canDelete}
 				>
@@ -71,6 +73,7 @@ export const AdapterSettingOptions = (props: {
 	onChange: (options: AdapterSelectOption[]) => void;
 }): JSX.Element => {
 	const { options, onChange } = props;
+	const t = useTranslation();
 
 	const handleChange = (
 		index: number,
@@ -94,12 +97,12 @@ export const AdapterSettingOptions = (props: {
 
 	return (
 		<Grid container spacing={0} style={{ width: "30vw" }}>
-			<Grid size={textSize}>Text</Grid>
-			<Grid size={valueSize}>Value</Grid>
+			<Grid size={textSize}>{t("Text")}</Grid>
+			<Grid size={valueSize}>{t("Value")}</Grid>
 			<Grid size={buttonSize}>
 				<IconButton
 					size="small"
-					aria-label="add"
+					aria-label={t("Add")}
 					onClick={() => onAddClick()}
 				>
 					<AddIcon fontSize="inherit" />
@@ -122,6 +125,7 @@ export const AdapterSetting = (props: {
 	onChange: (setting?: AdapterSettings) => void;
 }): JSX.Element => {
 	const { setting, onChange } = props;
+	const t = useTranslation();
 	const [key, setKey] = useState(setting.key);
 	const [inputType, setInputType] = useState(setting.inputType);
 	const [label, setLabel] = useState(setting.label);
@@ -263,7 +267,7 @@ export const AdapterSetting = (props: {
 				) : null}
 			</TableCell>
 			<TableCell>
-				<IconButton aria-label="delete" onClick={() => onChange()}>
+				<IconButton aria-label={t("Delete")} onClick={() => onChange()}>
 					<DeleteIcon fontSize="small" />
 				</IconButton>
 			</TableCell>
@@ -273,6 +277,7 @@ export const AdapterSetting = (props: {
 
 export const AdapterSettingsView = (props: QuestionViewProps): JSX.Element => {
 	const { onAnswerChanged } = props;
+	const t = useTranslation();
 
 	const [value, setValue] = useValueState<AdapterSettings[]>(props, [
 		{
@@ -312,14 +317,14 @@ export const AdapterSettingsView = (props: QuestionViewProps): JSX.Element => {
 			<Table size="small">
 				<TableHead>
 					<TableRow>
-						<TableCell>Name</TableCell>
-						<TableCell>Title</TableCell>
-						<TableCell>Type</TableCell>
-						<TableCell>Options</TableCell>
-						<TableCell>Default value</TableCell>
+						<TableCell>{t("Name")}</TableCell>
+						<TableCell>{t("Title")}</TableCell>
+						<TableCell>{t("Type")}</TableCell>
+						<TableCell>{t("Options")}</TableCell>
+						<TableCell>{t("Default value")}</TableCell>
 						<TableCell>
 							<IconButton
-								aria-label="add"
+								aria-label={t("Add")}
 								onClick={() => onAddClick()}
 							>
 								<AddIcon fontSize="small" />

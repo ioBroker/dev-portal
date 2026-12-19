@@ -13,7 +13,7 @@ import {
 	TextField,
 	Typography,
 } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useWebSocket from "react-use-websocket";
 import { WebSocketHook } from "react-use-websocket/dist/lib/types";
 import {
@@ -30,6 +30,7 @@ import {
 } from "../../components/dashboard/DashboardCard";
 import { DownloadIcon, GitHubIcon } from "../../components/Icons";
 import { LogHandler, WebSocketLog } from "../../components/WebSocketLog";
+import { interpolate, useTranslation } from "../../contexts/LanguageContext";
 import { User } from "../../lib/gitHub";
 import { getWebSocketUrl } from "../../lib/utils";
 
@@ -54,6 +55,7 @@ export interface TokensDialogProps {
 
 export function TokensDialog(props: TokensDialogProps) {
 	const { adapterName, tokens, open, onContinue, onCancel } = props;
+	const t = useTranslation();
 
 	const [index, setIndex] = useState(0);
 	const [secrets, setSecrets] = useState<Record<string, string>>({});
@@ -83,45 +85,59 @@ export function TokensDialog(props: TokensDialogProps) {
 	};
 	return (
 		<Dialog open={open} onClose={onCancel}>
-			<DialogTitle>Create {tokens[index]}</DialogTitle>
+			<DialogTitle>{t("Create %s", tokens[index])}</DialogTitle>
 			<DialogContent>
 				{tokens[index] === "AUTO_MERGE_TOKEN" && (
 					<DialogContentText>
-						To use Dependabot you must provide a GitHub Personal
-						Access Token with the permission "public_repo".
+						{t(
+							'To use Dependabot you must provide a GitHub Personal Access Token with the permission "public_repo".',
+						)}
 						<br />
-						Please follow these steps:
+						{t("Please follow these steps:")}
 						<ol>
 							<li>
-								Open the{" "}
-								<a
-									href="https://github.com/settings/tokens"
-									target="tokens"
-								>
-									tokens settings
-								</a>{" "}
-								of your GitHub account
+								{interpolate(
+									t("Open the %s of your GitHub account"),
+									<a
+										href="https://github.com/settings/tokens"
+										target="tokens"
+									>
+										{t("tokens settings")}
+									</a>,
+								)}
 							</li>
-							<li>Click on "Generate new token"</li>
+							<li>{t('Click on "Generate new token"')}</li>
 							<li>
-								As a "Note" enter:{" "}
-								<code>
-									ioBroker.{adapterName} dependabot-auto-merge
-								</code>
+								{interpolate(
+									t('As a "Note" enter: %s'),
+									<code>
+										ioBroker.{adapterName}{" "}
+										dependabot-auto-merge
+									</code>,
+								)}
 							</li>
 							<li>
-								Set the expiration to <code>No expiration</code>
+								{interpolate(
+									t("Set the expiration to %s"),
+									<code>No expiration</code>,
+								)}
 							</li>
 							<li>
-								Only check the box next to{" "}
-								<code>public_repo</code>
+								{interpolate(
+									t("Only check the box next to %s"),
+									<code>public_repo</code>,
+								)}
 							</li>
-							<li>Click on "Generate token"</li>
+							<li>{t('Click on "Generate token"')}</li>
 							<li>
-								Copy the generated token; it should start with{" "}
-								<code>ghp_...</code>
+								{interpolate(
+									t(
+										"Copy the generated token; it should start with %s",
+									),
+									<code>ghp_...</code>,
+								)}
 							</li>
-							<li>Paste the token here:</li>
+							<li>{t("Paste the token here:")}</li>
 						</ol>
 						<TextField
 							id="auto-merge-token"
@@ -131,17 +147,18 @@ export function TokensDialog(props: TokensDialogProps) {
 							onChange={handleValueChange}
 						/>
 						<br />
-						This token will not be stored anywhere but in your
-						repository secrets.
+						{t(
+							"This token will not be stored anywhere but in your repository secrets.",
+						)}
 					</DialogContentText>
 				)}
 			</DialogContent>
 			<DialogActions>
 				<Button onClick={onCancel} color="primary">
-					Cancel
+					{t("Cancel")}
 				</Button>
 				<Button onClick={handleContinue} color="primary">
-					Continue
+					{t("Continue")}
 				</Button>
 			</DialogActions>
 		</Dialog>
@@ -158,6 +175,7 @@ export interface GeneratorDialogProps {
 export function GeneratorDialog(props: GeneratorDialogProps) {
 	const { webSocket, answers, secrets, onClose } = props;
 	const { target } = answers;
+	const t = useTranslation();
 
 	const [state, setState] = useState<GeneratorState>("idle");
 	const [resultLink, setResultLink] = useState<string>();
@@ -181,11 +199,11 @@ export function GeneratorDialog(props: GeneratorDialogProps) {
 			return;
 		}
 		if (msg.result) {
-			appendLog("Completed successfully", "green");
+			appendLog(t("Completed successfully"), "green");
 			setResultLink(msg.resultLink);
 			setState("success");
 		} else {
-			appendLog("Failed", "red");
+			appendLog(t("Failed"), "red");
 			setState("failed");
 		}
 	};
@@ -202,7 +220,7 @@ export function GeneratorDialog(props: GeneratorDialogProps) {
 			aria-describedby="scroll-dialog-description"
 		>
 			<DialogTitle id="scroll-dialog-title">
-				Generating Adapter...
+				{t("Generating Adapter...")}
 			</DialogTitle>
 			<DialogContent dividers>
 				<DialogContentText style={{ minHeight: "60vh" }}>
@@ -221,7 +239,7 @@ export function GeneratorDialog(props: GeneratorDialogProps) {
 						color="primary"
 						startIcon={<DownloadIcon />}
 					>
-						Download
+						{t("Download")}
 					</Button>
 				)}
 				{target === "github" && (
@@ -232,7 +250,7 @@ export function GeneratorDialog(props: GeneratorDialogProps) {
 						color="primary"
 						startIcon={<GitHubIcon />}
 					>
-						Open Repository
+						{t("Open Repository")}
 					</Button>
 				)}
 				<Button
@@ -240,7 +258,7 @@ export function GeneratorDialog(props: GeneratorDialogProps) {
 					disabled={!canClose}
 					color="primary"
 				>
-					Close
+					{t("Close")}
 				</Button>
 			</DialogActions>
 		</Dialog>
@@ -256,14 +274,13 @@ export interface GenerateStepProps {
 
 export function GenerateStep(props: GenerateStepProps) {
 	const { answers, user, startGenerator, onRequestLogin } = props;
+	const t = useTranslation();
 
 	const webSocket = useWebSocket(getWebSocketUrl("create-adapter"));
 
 	const [generator, setGenerator] = useState<GeneratorTarget>();
 	const [consentOpen, setConsentOpen] = useState(false);
 	const [tokensOpen, setTokensOpen] = useState(false);
-	const [consentActions, setConsentActions] = useState<string[]>([]);
-	const [tokens, setTokens] = useState<string[]>([]);
 	const [secrets, setSecrets] = useState<Record<string, string>>({});
 
 	useEffect(() => {
@@ -281,25 +298,29 @@ export function GenerateStep(props: GenerateStepProps) {
 		}
 	}, [startGenerator]);
 
-	useEffect(() => {
-		const tokens: string[] = [];
-		if (answers.dependabot === "yes") {
-			tokens.push("AUTO_MERGE_TOKEN");
-		}
-		const actions = [
-			`create a new repository called ioBroker.${answers.adapterName} for the user or organization you choose`,
-			"upload all generated files",
-		];
-		if (tokens.length > 0) {
-			actions.push(
-				`add the following token${
-					tokens.length === 1 ? "" : "s"
-				} to your repository: ${tokens.join(", ")}`,
-			);
-		}
-		setConsentActions(actions);
-		setTokens(tokens);
-	}, [answers]);
+	const tokens = useMemo(
+		() => (answers.dependabot === "yes" ? ["AUTO_MERGE_TOKEN"] : []),
+		[answers.dependabot],
+	);
+	const consentActions = [
+		t(
+			"create a new repository called ioBroker.%s for the user or organization you choose",
+			answers.adapterName,
+		),
+		t("upload all generated files"),
+	];
+	if (tokens.length === 1) {
+		consentActions.push(
+			t("add the following token to your repository: %s", tokens[0]),
+		);
+	} else if (tokens.length > 1) {
+		consentActions.push(
+			t(
+				"add the following tokens to your repository: %s",
+				tokens.join(", "),
+			),
+		);
+	}
 
 	const onRequestZip = () => {
 		setGenerator("zip");
@@ -324,11 +345,13 @@ export function GenerateStep(props: GenerateStepProps) {
 
 	const cards: DashboardCardProps[] = [
 		{
-			title: "Create GitHub Repository",
-			text: "Your code will be uploaded to a newly created GitHub repository for the user or organization you choose.",
+			title: t("Create GitHub Repository"),
+			text: t(
+				"Your code will be uploaded to a newly created GitHub repository for the user or organization you choose.",
+			),
 			buttons: [
 				<CardButton
-					text="Create Repository"
+					text={t("Create Repository")}
 					startIcon={<GitHubIcon />}
 					onClick={() => onRequestGitHub()}
 					disabled={!user || !!generator}
@@ -336,13 +359,13 @@ export function GenerateStep(props: GenerateStepProps) {
 			],
 		},
 		{
-			title: "Download Zip File",
-			text:
-				"You will get a link to download a zip file.\n" +
-				"The generated zip file contains all files to start writing your own adapter code.",
+			title: t("Download Zip File"),
+			text: t(
+				"You will get a link to download a zip file.\nThe generated zip file contains all files to start writing your own adapter code.",
+			),
 			buttons: [
 				<CardButton
-					text="Create Zip File"
+					text={t("Create Zip File")}
 					startIcon={<DownloadIcon />}
 					onClick={() => onRequestZip()}
 					disabled={!user || !!generator}
@@ -354,7 +377,7 @@ export function GenerateStep(props: GenerateStepProps) {
 	return (
 		<>
 			<AuthConsentDialog
-				reason="create a new adapter repository"
+				reason={t("create a new adapter repository")}
 				actions={consentActions}
 				open={consentOpen}
 				onCancel={() => setConsentOpen(false)}
@@ -377,7 +400,7 @@ export function GenerateStep(props: GenerateStepProps) {
 			)}
 			<Accordion sx={{ marginTop: 2 }}>
 				<AccordionSummary expandIcon={<ExpandMoreIcon />}>
-					<Typography>Your adapter configuration</Typography>
+					<Typography>{t("Your adapter configuration")}</Typography>
 				</AccordionSummary>
 				<AccordionDetails
 					sx={{
@@ -389,7 +412,7 @@ export function GenerateStep(props: GenerateStepProps) {
 			</Accordion>
 			<CardGrid>
 				{cards.map((card) => (
-					<DashboardCard {...card} />
+					<DashboardCard key={card.title} {...card} />
 				))}
 			</CardGrid>
 		</>
