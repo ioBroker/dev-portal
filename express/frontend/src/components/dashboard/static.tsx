@@ -6,6 +6,7 @@ import ManageSearchIcon from "@mui/icons-material/ManageSearch";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import TelegramIcon from "@mui/icons-material/Telegram";
 import TipsAndUpdatesIcon from "@mui/icons-material/TipsAndUpdates";
+import { BlogEntry } from "../../../../backend/src/global/blog";
 import { Language, TFunction } from "../../contexts/LanguageContext";
 import { CardButton } from "../CardButton";
 import {
@@ -18,13 +19,6 @@ import {
 } from "../Icons";
 import { DashboardCardProps } from "./DashboardCard";
 import { LoginButton } from "./LoginButton";
-
-/** The newest entry of the ioBroker blog, as listed in blog.json of ioBroker.docs */
-export interface BlogEntry {
-	date: string;
-	title: Record<string, string>;
-	logo: string;
-}
 
 function getBlogText(t: TFunction, language: Language, latest?: BlogEntry) {
 	const text = t("Get the latest news about ioBroker.");
@@ -61,7 +55,7 @@ export function getResourcesCards(
 			title: t("Blog"),
 			icon: <ArticleIcon />,
 			...(latestBlog && {
-				img: `https://www.iobroker.net/${latestBlog.logo}`,
+				img: latestBlog.logo,
 				imgCover: true,
 			}),
 			text: getBlogText(t, language, latestBlog),

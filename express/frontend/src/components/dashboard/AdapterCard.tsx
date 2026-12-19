@@ -26,7 +26,9 @@ import {
 import { useUserContext } from "../../contexts/UserContext";
 import { GitHubComm } from "../../lib/gitHub";
 import {
+	getAdapterBadges,
 	getAllRatings,
+	getLatest,
 	getSentryProjectInfos,
 	getSentryStats,
 	getWeblateAdapterComponents,
@@ -57,6 +59,7 @@ export function AdapterCard({ type }: { type: AdapterListType }) {
 	const { language, t } = useLanguage();
 
 	const [rating, setRating] = useState<IoBrokerRating>();
+	const [inRepository, setInRepository] = useState(false);
 	const text =
 		info?.desc?.[language] ||
 		info?.desc?.en ||
@@ -68,6 +71,9 @@ export function AdapterCard({ type }: { type: AdapterListType }) {
 	useEffect(() => {
 		getAllRatings()
 			.then((ratings) => setRating(ratings[name]?.rating))
+			.catch(console.error);
+		getLatest()
+			.then((latest) => setInRepository(!!latest[name]))
 			.catch(console.error);
 	}, [name]);
 	return (
@@ -87,10 +93,7 @@ export function AdapterCard({ type }: { type: AdapterListType }) {
 					remove("favorites", repoName).catch(console.error);
 				}
 			}}
-			badges={{
-				"npm version": `https://img.shields.io/npm/v/iobroker.${name}.svg`,
-				"Stable version": `https://iobroker.live/badges/${name}-stable.svg`,
-			}}
+			badges={getAdapterBadges(name, inRepository)}
 			rating={rating}
 			text={text}
 			onClose={

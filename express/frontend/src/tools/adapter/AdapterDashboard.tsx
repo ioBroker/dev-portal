@@ -20,6 +20,7 @@ import { Rating } from "../../../../backend/src/global/iobroker";
 import { useAdapterContext } from "../../contexts/AdapterContext";
 import { useTranslation } from "../../contexts/LanguageContext";
 import {
+	getAdapterBadges,
 	getAllRatings,
 	getCurrentVersions,
 	getLatest,
@@ -29,6 +30,7 @@ export function AdapterDashboard() {
 	const { name } = useAdapterContext();
 	const t = useTranslation();
 	const [info, setInfo] = useState<{
+		inRepository: boolean;
 		hasStatistics: boolean;
 		rating?: Rating;
 	}>();
@@ -42,6 +44,7 @@ export function AdapterDashboard() {
 				getCurrentVersions(name).catch(() => null),
 			]);
 			setInfo({
+				inRepository: !!latest[name],
 				hasStatistics: !!(latest[name] || versions?.total),
 				rating: ratings[name]?.rating,
 			});
@@ -55,10 +58,7 @@ export function AdapterDashboard() {
 			title: t("Releases"),
 			icon: <LatestIcon />,
 			text: t("Manage releases of your adapter."),
-			badges: {
-				"npm version": `https://img.shields.io/npm/v/iobroker.${name}.svg`,
-				"Stable version": `https://iobroker.live/badges/${name}-stable.svg`,
-			},
+			badges: getAdapterBadges(name, info.inRepository),
 			to: "releases",
 			buttons: [<CardButton text={t("Manage")} to="releases" />],
 		});

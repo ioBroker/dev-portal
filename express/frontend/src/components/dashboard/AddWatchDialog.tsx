@@ -57,6 +57,7 @@ export function AddWatchDialog({
 			const [owner, repo] = repoName.split("/", 2);
 			const info = await getAdapterInfo(
 				await gitHub.getRepo(owner, repo).getRepo(),
+				gitHub,
 			);
 			if (!info) {
 				throw new Error(t("This is not an ioBroker adapter"));

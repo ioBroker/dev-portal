@@ -4,6 +4,7 @@ import { IncomingMessage } from "http";
 import { Socket } from "net";
 import path from "path";
 import adapterApi from "./api/adapter";
+import blogApi from "./api/blog";
 import npmProxy from "./api/npm-proxy";
 import repocheckerApi from "./api/repochecker";
 import sentryApi from "./api/sentry";
@@ -46,6 +47,7 @@ app.use(repocheckerApi);
 app.use(statisticsApi);
 app.use(userApi);
 app.use(sentryApi);
+app.use(blogApi);
 app.get<any, Version>("/api/version", function (_req, res) {
 	res.send({
 		branch: GIT_BRANCH,
