@@ -154,9 +154,10 @@ export function getAdapterFromRepoName(repoName: string) {
 	return repoName.replace(/^ioBroker\./, "");
 }
 
-const adapterInfos = new Map<string, Promise<AdapterInfo>>();
+const adapterInfos = new Map<string, Promise<AdapterInfo | undefined>>();
 export async function getAdapterInfo(
 	repo: Repository,
+	gitHub: GitHubComm,
 ): Promise<AdapterInfo | undefined> {
 	if (!adapterInfos.has(repo.name)) {
 		const getInfo = async () => {
@@ -166,6 +167,11 @@ export async function getAdapterInfo(
 				return info;
 			}
 			try {
+				// look first: a repository without io-package.json is no adapter, and fetching it would only give a 404
+				const files = await gitHub.getRepo(repo).getRootFileNames();
+				if (!files.includes("io-package.json")) {
+					return undefined;
+				}
 				const defaultBranch = repo.default_branch || "master";
 				const ioPackage = await axios.get<any>(
 					`https://raw.githubusercontent.com/` +
@@ -223,23 +229,56 @@ export async function getStatisticsHistory(
 	return result.data;
 }
 
-const discoverySupports = new Map<string, Promise<boolean>>();
-export function hasDiscoverySupport(adapterName: string): Promise<boolean> {
-	if (!discoverySupports.has(adapterName)) {
-		const checkDiscoverySupport = async () => {
-			try {
-				await axios.get(
-					`https://cdn.jsdelivr.net/npm/iobroker.discovery/build/lib/adapters/` +
-						`${uc(adapterName)}.js`,
-				);
-				return true;
-			} catch {
-				return false;
+/**
+ * The adapters that ioBroker.discovery finds, from the file list of its npm package:
+ * one request for all adapters instead of one (mostly failing with 404) per adapter.
+ */
+const getDiscoveryAdapters = AsyncCache.of(async () => {
+	const api = "https://data.jsdelivr.com/v1/packages/npm/iobroker.discovery";
+	try {
+		// the file list is only available for an exact version
+		const { data: resolved } = await axios.get<{ version: string }>(
+			`${api}/resolved?specifier=latest`,
+		);
+		const { data } = await axios.get<{ files: { name: string }[] }>(
+			`${api}@${uc(resolved.version)}?structure=flat`,
+		);
+		const names = new Set<string>();
+		for (const { name } of data.files) {
+			const match = name.match(/^\/build\/lib\/adapters\/([^/]+)\.js$/);
+			if (match) {
+				names.add(match[1]);
 			}
-		};
-		discoverySupports.set(adapterName, checkDiscoverySupport());
+		}
+		return names;
+	} catch (error) {
+		console.error(error);
+		return new Set<string>();
 	}
-	return discoverySupports.get(adapterName) as Promise<boolean>;
+});
+
+export async function hasDiscoverySupport(
+	adapterName: string,
+): Promise<boolean> {
+	return (await getDiscoveryAdapters()).has(adapterName);
+}
+
+/**
+ * The badges of an adapter. The stable badge only for adapters in the ioBroker repository:
+ * for any other one iobroker.live answers with 404.
+ */
+export function getAdapterBadges(
+	adapterName: string,
+	inRepository: boolean,
+): Record<string, string> {
+	const badges: Record<string, string> = {
+		"npm version": `https://img.shields.io/npm/v/iobroker.${uc(adapterName)}.svg`,
+	};
+	if (inRepository) {
+		badges["Stable version"] =
+			`https://iobroker.live/badges/${uc(adapterName)}-stable.svg`;
+	}
+	return badges;
 }
 
 export const getSentryProjectInfos = AsyncCache.of(async () => {

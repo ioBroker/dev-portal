@@ -74,7 +74,7 @@ export function AdapterContextProvider({
 					.getRepo(repoName.owner, repoName.name)
 					.getRepo();
 			}
-			const info = await getAdapterInfo(repo);
+			const info = await getAdapterInfo(repo, gitHub);
 			if (!info) {
 				hide(repoName);
 				return;

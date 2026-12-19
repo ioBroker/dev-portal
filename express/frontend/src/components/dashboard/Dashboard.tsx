@@ -17,7 +17,9 @@ import {
 	AddableAdapterListType,
 	useAdapterList,
 } from "../../contexts/AdapterListContext";
+import { BlogEntry } from "../../../../backend/src/global/blog";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { getApiUrl } from "../../lib/utils";
 import { useUserContext } from "../../contexts/UserContext";
 import { CardButton } from "../CardButton";
 import { CreateAdapterIcon, GitHubIcon } from "../Icons";
@@ -26,12 +28,7 @@ import { AddWatchDialog } from "./AddWatchDialog";
 import { CardGrid } from "./CardGrid";
 import { DashboardCard, DashboardCardProps } from "./DashboardCard";
 import { LoginButton } from "./LoginButton";
-import {
-	BlogEntry,
-	getResourcesCards,
-	getSocialCards,
-	getToolsCards,
-} from "./static";
+import { getResourcesCards, getSocialCards, getToolsCards } from "./static";
 
 // the English names are the keys (also of the collapsed categories in the local storage), they are translated when shown
 const FAVORITE_ADAPTERS_CATEGORY = "Favorite Adapters";
@@ -126,15 +123,11 @@ export function Dashboard() {
 
 	useEffect(() => {
 		const loadLatestBlog = async () => {
-			const url =
-				"https://raw.githubusercontent.com/ioBroker/ioBroker.docs/master/engine/front-end/public/blog.json";
-			const { data: blog } = await axios.get<{
-				pages: Record<string, BlogEntry>;
-			}>(url);
-			const page = Object.values(blog.pages)[0];
-			if (page) {
-				setLatestBlog(page);
-			}
+			// through the backend: www.iobroker.com sends no CORS headers
+			const { data } = await axios.get<BlogEntry>(
+				getApiUrl("blog/latest"),
+			);
+			setLatestBlog(data);
 		};
 		loadLatestBlog().catch(console.error);
 	}, []);

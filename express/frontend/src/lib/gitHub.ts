@@ -103,6 +103,20 @@ export class GitHubRepoComm {
 		return result.data;
 	});
 
+	/** The names of the files and folders in the root of the default branch */
+	public readonly getRootFileNames = AsyncCache.of(async () => {
+		const result = await this.request(
+			"GET /repos/{owner}/{repo}/contents/{path}",
+			{
+				...this.baseOptions,
+				path: "",
+			},
+		);
+		return Array.isArray(result.data)
+			? result.data.map((entry) => entry.name)
+			: [];
+	});
+
 	public async getPullRequests(
 		state?: "open" | "closed" | "all",
 	): Promise<PullRequestSimple[]> {
