@@ -39,8 +39,8 @@ router.get("/api/blog/latest", async function (_req, res) {
 		cache.set(LATEST_KEY, latest);
 		res.send(latest);
 	} catch (error: any) {
-		console.error(error);
-		res.status(502).send(error.message || error);
+		console.error("Failed to fetch latest blog entry", error);
+		res.status(502).send("Failed to fetch latest blog entry");
 	}
 });
 
