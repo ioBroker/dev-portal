@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { AddableAdapterListType } from "../../contexts/AdapterListContext";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { useUserToken } from "../../contexts/UserContext";
 import { GitHubComm } from "../../lib/gitHub";
 import { getAdapterInfo, getLatest } from "../../lib/ioBroker";
@@ -25,6 +26,7 @@ export function AddWatchDialog({
 	onClose: (repo?: string) => void;
 }) {
 	const token = useUserToken();
+	const t = useTranslation();
 
 	const [repoNames, setRepoNames] = useState<string[]>([]);
 	const [repoName, setRepoName] = useState("");
@@ -57,7 +59,7 @@ export function AddWatchDialog({
 				await gitHub.getRepo(owner, repo).getRepo(),
 			);
 			if (!info) {
-				throw new Error("This is not an ioBroker adapter");
+				throw new Error(t("This is not an ioBroker adapter"));
 			}
 			onClose(repoName);
 		} catch (error: any) {
@@ -67,8 +69,6 @@ export function AddWatchDialog({
 		}
 	};
 
-	const typeName = type === "watches" ? "watched" : "favorite";
-
 	return (
 		<Dialog
 			open={!!open}
@@ -76,12 +76,17 @@ export function AddWatchDialog({
 			aria-labelledby="add-watch-dialog-title"
 		>
 			<DialogTitle id="add-watch-dialog-title">
-				Add an adapter
+				{t("Add an adapter")}
 			</DialogTitle>
 			<DialogContent>
 				<DialogContentText>
-					Please choose a GitHub repository of an ioBroker adapter to
-					add to your list of {typeName} adapters.
+					{type === "watches"
+						? t(
+								"Please choose a GitHub repository of an ioBroker adapter to add to your list of watched adapters.",
+							)
+						: t(
+								"Please choose a GitHub repository of an ioBroker adapter to add to your list of favorite adapters.",
+							)}
 				</DialogContentText>
 				<Autocomplete
 					freeSolo
@@ -98,7 +103,7 @@ export function AddWatchDialog({
 							disabled={validating}
 							error={!!error}
 							helperText={error}
-							label="Adapter Repository"
+							label={t("Adapter Repository")}
 							variant="outlined"
 							slotProps={{
 								...params.slotProps,
@@ -121,14 +126,14 @@ export function AddWatchDialog({
 					disabled={validating}
 					color="primary"
 				>
-					Cancel
+					{t("Cancel")}
 				</Button>
 				<Button
 					onClick={validate}
 					disabled={validating}
 					color="primary"
 				>
-					Add
+					{t("Add")}
 				</Button>
 			</DialogActions>
 		</Dialog>

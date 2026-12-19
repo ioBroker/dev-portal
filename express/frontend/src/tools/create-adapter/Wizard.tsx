@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import axios from "axios";
 import { useEffect, useState } from "react";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { useUserContext } from "../../contexts/UserContext";
 import { GitHubComm } from "../../lib/gitHub";
 import { getApiUrl } from "../../lib/utils";
@@ -31,6 +32,7 @@ const initialAnswers: Record<string, any> = {
 
 export function Wizard() {
 	const { user } = useUserContext();
+	const t = useTranslation();
 
 	const [version, setVersion] = useState("");
 	const [activeStep, setActiveStep] = useState(0);
@@ -157,7 +159,7 @@ export function Wizard() {
 						<StepButton
 							onClick={() => setActiveStep(questionGroups.length)}
 						>
-							Generate
+							{t("Generate")}
 						</StepButton>
 					</Step>
 				</Stepper>
@@ -200,7 +202,7 @@ export function Wizard() {
 							disabled={!hasPrevious}
 							onClick={handlePrevious}
 						>
-							Previous
+							{t("Previous")}
 						</Button>
 					</Grid>
 					<Grid>
@@ -210,7 +212,7 @@ export function Wizard() {
 							disabled={!hasNext}
 							onClick={handleNext}
 						>
-							Next
+							{t("Next")}
 						</Button>
 					</Grid>
 					<Grid
@@ -237,7 +239,7 @@ export function Wizard() {
 							disabled={!hasPrevious}
 						>
 							<KeyboardArrowLeft />
-							Back
+							{t("Back")}
 						</Button>
 					}
 					nextButton={
@@ -246,7 +248,7 @@ export function Wizard() {
 							onClick={handleNext}
 							disabled={!hasNext}
 						>
-							Next
+							{t("Next")}
 							<KeyboardArrowRight />
 						</Button>
 					}

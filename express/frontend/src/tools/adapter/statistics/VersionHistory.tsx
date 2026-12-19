@@ -4,12 +4,10 @@ import ReactECharts from "echarts-for-react";
 import { useEffect, useState } from "react";
 import { coerce, sort } from "semver";
 import { useAdapterContext } from "../../../contexts/AdapterContext";
+import { TFunction, useTranslation } from "../../../contexts/LanguageContext";
 import { getStatisticsHistory } from "../../../lib/ioBroker";
 
 const chartDefaults: EChartsOption = {
-	title: {
-		text: "Installed version history",
-	},
 	tooltip: {
 		trigger: "axis",
 		axisPointer: {
@@ -56,6 +54,7 @@ const chartDefaults: EChartsOption = {
 };
 
 async function loadSeries(
+	t: TFunction,
 	name: string,
 	start?: Date,
 	end?: Date,
@@ -103,7 +102,7 @@ async function loadSeries(
 
 	// the "total" series is used also for version markers
 	series.push({
-		name: "Total",
+		name: t("Total"),
 		type: "line",
 		symbol: "circle",
 		showSymbol: false,
@@ -152,6 +151,7 @@ async function loadSeries(
 
 export function VersionHistory() {
 	const { name } = useAdapterContext();
+	const t = useTranslation();
 	const [option, setOption] = useState<EChartsOption>();
 	const [showLoading, setShowLoading] = useState(true);
 
@@ -159,7 +159,7 @@ export function VersionHistory() {
 		setOption(undefined);
 		setShowLoading(true);
 		const loadHistory = async () => {
-			const series = await loadSeries(name);
+			const series = await loadSeries(t, name);
 			setShowLoading(false);
 			setOption({
 				...chartDefaults,
@@ -171,7 +171,7 @@ export function VersionHistory() {
 			setShowLoading(false);
 			setOption(undefined);
 		});
-	}, [name]);
+	}, [name, t]);
 
 	if (!option && !showLoading) {
 		return null;
@@ -189,6 +189,7 @@ export function VersionHistory() {
 		console.log("extent", extent);
 
 		const series = await loadSeries(
+			t,
 			name,
 			new Date(extent[0]),
 			new Date(extent[1]),
@@ -211,7 +212,10 @@ export function VersionHistory() {
 					datazoom: debounce(onDataZoom, 250),
 				}}
 				showLoading={showLoading}
-				option={option || { ...chartDefaults }}
+				option={{
+					...(option || chartDefaults),
+					title: { text: t("Installed version history") },
+				}}
 			/>
 		</Box>
 	);

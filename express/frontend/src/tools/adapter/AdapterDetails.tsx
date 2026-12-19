@@ -8,6 +8,7 @@ import {
 	useParams,
 } from "react-router";
 import { AdapterContextProvider } from "../../contexts/AdapterContext";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { useUserToken } from "../../contexts/UserContext";
 
 const LinkRouter = (props: any) => <Link {...props} component={RouterLink} />;
@@ -15,6 +16,7 @@ const LinkRouter = (props: any) => <Link {...props} component={RouterLink} />;
 export function AdapterDetails() {
 	// ensure user is logged in, otherwise AdapterContextProvider will fail to load the adapter info
 	useUserToken();
+	const t = useTranslation();
 
 	const matches = useMatches();
 	const pathNames = matches[matches.length - 1].pathname
@@ -24,9 +26,10 @@ export function AdapterDetails() {
 		.filter(Boolean);
 	const { owner, repo } = useParams<"owner" | "repo">();
 
+	// "releases" -> "Releases", which is also the key of the translation
 	const toText = (value: string) => {
 		const sentence = value.replace(/([A-Z])/g, " $1");
-		return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+		return t(sentence.charAt(0).toUpperCase() + sentence.slice(1));
 	};
 
 	const repoName = useMemo(

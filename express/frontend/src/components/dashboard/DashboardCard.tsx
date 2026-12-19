@@ -22,6 +22,7 @@ import {
 	useState,
 } from "react";
 import { useNavigate } from "react-router";
+import { useTranslation } from "../../contexts/LanguageContext";
 import { Rating as IoBrokerRating } from "../../../../backend/src/global/iobroker";
 import { CloseIcon, FavoriteIcon, NotFavoriteIcon } from "../Icons";
 
@@ -139,6 +140,7 @@ export function DashboardCard({
 	onLikeChanged,
 }: DashboardCardProps) {
 	const navigate = useNavigate();
+	const t = useTranslation();
 	const handleCardClick = to
 		? () => navigate(to)
 		: url
@@ -204,7 +206,9 @@ export function DashboardCard({
 				{liked !== undefined && (
 					<Tooltip
 						title={
-							liked ? "Remove from favorites" : "Add to favorites"
+							liked
+								? t("Remove from favorites")
+								: t("Add to favorites")
 						}
 					>
 						<IconButton
@@ -220,7 +224,7 @@ export function DashboardCard({
 					</Tooltip>
 				)}
 				{onClose && (
-					<Tooltip title="Remove">
+					<Tooltip title={t("Remove")}>
 						<IconButton size="small" onClick={onClose}>
 							<CloseIcon fontSize="small" />
 						</IconButton>

@@ -18,6 +18,7 @@ import {
 	RatingComment,
 } from "../../../../backend/src/global/iobroker";
 import { useAdapterContext } from "../../contexts/AdapterContext";
+import { useLanguage, useTranslation } from "../../contexts/LanguageContext";
 import { getAdapterRatings, getAllRatings } from "../../lib/ioBroker";
 
 const sxList: SxProps<Theme> = {
@@ -29,10 +30,11 @@ const sxAvatar: SxProps<Theme> = {
 
 function GlobalRating(props: { title: string; rating: IoBrokerRating }) {
 	const { title, rating } = props;
+	const t = useTranslation();
 	return (
 		<ListItem>
 			<ListItemAvatar>
-				<Tooltip title={`Rating: ${rating.r}`}>
+				<Tooltip title={t("Rating: %s", rating.r)}>
 					<Typography sx={sxAvatar}>
 						<Rating
 							size="large"
@@ -45,7 +47,9 @@ function GlobalRating(props: { title: string; rating: IoBrokerRating }) {
 			</ListItemAvatar>
 			<ListItemText
 				primary={<Typography variant="h5">{title}</Typography>}
-				secondary={`${rating.c} ratings`}
+				secondary={
+					rating.c === 1 ? t("1 rating") : t("%s ratings", rating.c)
+				}
 			/>
 		</ListItem>
 	);
@@ -53,6 +57,7 @@ function GlobalRating(props: { title: string; rating: IoBrokerRating }) {
 
 export function AdapterRatings() {
 	const { name } = useAdapterContext();
+	const { language, t } = useLanguage();
 	const [overallRating, setOverallRating] = useState<IoBrokerRating>();
 	const [currentRating, setCurrentRating] = useState<
 		IoBrokerRating & { version: string }
@@ -96,14 +101,17 @@ export function AdapterRatings() {
 					{currentRating && (
 						<>
 							<GlobalRating
-								title={`Version ${currentRating.version}`}
+								title={t("Version %s", currentRating.version)}
 								rating={currentRating}
 							/>
 							<Divider variant="middle" component="li" />
 						</>
 					)}
 					{overallRating && (
-						<GlobalRating title="Overall" rating={overallRating} />
+						<GlobalRating
+							title={t("Overall")}
+							rating={overallRating}
+						/>
 					)}
 				</List>
 			</Paper>
@@ -134,7 +142,7 @@ export function AdapterRatings() {
 										primary={c.comment}
 										secondary={`${new Date(
 											c.ts,
-										).toLocaleString("de")} / v${
+										).toLocaleString(language)} / v${
 											c.version
 										}`}
 									/>

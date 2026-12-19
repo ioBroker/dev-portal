@@ -27,6 +27,12 @@ import {
 	NpmIcon,
 } from "../../../components/Icons";
 import { useAdapterContext } from "../../../contexts/AdapterContext";
+import {
+	Language,
+	TFunction,
+	useLanguage,
+	useTranslation,
+} from "../../../contexts/LanguageContext";
 import { useUserToken } from "../../../contexts/UserContext";
 import { GitHubComm } from "../../../lib/gitHub";
 import { getLatest, getOpenRepositoriesPRs } from "../../../lib/ioBroker";
@@ -40,28 +46,75 @@ type ReleaseIcon = "github" | "npm" | "beta" | "stable";
 interface ReleaseInfo {
 	icons: ReleaseIcon[];
 	version: string;
-	date?: string;
-	shortDate?: string;
+	/** ISO time of the release (or of the newest commit); it is formatted in the chosen language when shown */
+	time?: string;
 	commit?: string;
 	action?: ReleaseAction;
 	prUrl?: string;
 }
 
-function setDates(release: ReleaseInfo, time: string) {
-	const date = new Date(time);
-	release.date = date.toLocaleString("de-DE", {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-		second: "2-digit",
-	});
-	release.shortDate = date.toLocaleString("de-DE", {
-		day: "2-digit",
-		month: "2-digit",
-		year: "2-digit",
-	});
+function formatDate(time: string, language: Language, short: boolean) {
+	return new Date(time).toLocaleString(
+		language,
+		short
+			? { day: "2-digit", month: "2-digit", year: "2-digit" }
+			: {
+					day: "2-digit",
+					month: "2-digit",
+					year: "numeric",
+					hour: "2-digit",
+					minute: "2-digit",
+					second: "2-digit",
+				},
+	);
+}
+
+/** Why the extended GitHub access is needed for an action, and what will be done with it */
+function getConsent(t: TFunction, action: ReleaseAction, name: string) {
+	switch (action) {
+		case "release":
+			return {
+				reason: t("create a new release"),
+				actions: [
+					t("download your repository"),
+					t(
+						"execute the release script which will update some files",
+					),
+					t("upload all changes performed by the release script"),
+					t("tag the new release"),
+					t(
+						"let GitHub actions create a new npm and GitHub release (if configured)",
+					),
+				],
+			};
+		case "to-latest":
+			return {
+				reason: t(
+					"add ioBroker.%s to the beta/latest repository",
+					name,
+				),
+				actions: [
+					t(
+						"fork ioBroker.repositories to the user or organization you choose (if not yet done)",
+					),
+					t("create a new branch"),
+					t("update %s", "sources-dist.json"),
+					t("create a pull request for those changes"),
+				],
+			};
+		case "to-stable":
+			return {
+				reason: t("update ioBroker.%s in the stable repository", name),
+				actions: [
+					t(
+						"fork ioBroker.repositories to the user or organization you choose (if not yet done)",
+					),
+					t("create a new branch"),
+					t("update %s", "sources-dist-stable.json"),
+					t("create a pull request for those changes"),
+				],
+			};
+	}
 }
 
 const sxIcon: SxProps = {
@@ -70,26 +123,33 @@ const sxIcon: SxProps = {
 
 function Icons(props: { icons: ReleaseIcon[] }) {
 	const { icons } = props;
+	const t = useTranslation();
 	return (
 		<>
 			{icons.map((icon) => {
 				switch (icon) {
 					case "github":
 						return (
-							<Tooltip title="Current state on GitHub" key={icon}>
+							<Tooltip
+								title={t("Current state on GitHub")}
+								key={icon}
+							>
 								<GitHubIcon sx={sxIcon} />
 							</Tooltip>
 						);
 					case "npm":
 						return (
-							<Tooltip title="Latest version on npm" key={icon}>
+							<Tooltip
+								title={t("Latest version on npm")}
+								key={icon}
+							>
 								<NpmIcon sx={sxIcon} />
 							</Tooltip>
 						);
 					case "beta":
 						return (
 							<Tooltip
-								title="In ioBroker beta/latest repository"
+								title={t("In ioBroker beta/latest repository")}
 								key={icon}
 							>
 								<LatestIcon sx={sxIcon} />
@@ -98,7 +158,7 @@ function Icons(props: { icons: ReleaseIcon[] }) {
 					case "stable":
 						return (
 							<Tooltip
-								title="In ioBroker stable repository"
+								title={t("In ioBroker stable repository")}
 								key={icon}
 							>
 								<IoBrokerIcon sx={sxIcon} />
@@ -125,11 +185,11 @@ export function Releases() {
 	const token = useUserToken();
 	const { name, repo } = useAdapterContext();
 	const location = useLocation();
+	const { language, t } = useLanguage();
 	const [canPush, setCanPush] = useState<boolean>();
 	const [rows, setRows] = useState<ReleaseInfo[]>();
 	const [hasReleaseScript, setHasReleaseScript] = useState<boolean>();
-	const [authReason, setAuthReason] = useState<string>();
-	const [authActions, setAuthActions] = useState<string[]>([]);
+	const [consentOpen, setConsentOpen] = useState(false);
 	const [releaseAction, setReleaseAction] = useState<ReleaseAction>();
 	const [releaseVersion, setReleaseVersion] = useState<string>();
 
@@ -165,7 +225,7 @@ export function Releases() {
 					const release: ReleaseInfo = { version, icons: [] };
 					const time = npm.time[version];
 					if (time) {
-						setDates(release, time);
+						release.time = time;
 					}
 					const tag = tags.find((t) => t.name === `v${version}`);
 					if (tag) {
@@ -214,8 +274,8 @@ export function Releases() {
 					icons: ["github"],
 					commit: defaultHead.object.sha,
 					action: "release",
+					time: commit.committer.date,
 				};
-				setDates(release, commit.committer.date);
 				releases.unshift(release);
 			}
 
@@ -240,45 +300,12 @@ export function Releases() {
 		checkPackageInfo().catch(console.error);
 	}, [repo]);
 
-	useEffect(() => {
-		switch (releaseAction) {
-			case "release":
-				setAuthReason("create a new release");
-				setAuthActions([
-					"download your repository",
-					"execute the release script which will update some files",
-					"upload all changes performed by the release script",
-					"tag the new release",
-					"let GitHub actions create a new npm and GitHub release (if configured)",
-				]);
-				break;
-			case "to-latest":
-				setAuthReason(
-					`add ioBroker.${name} to the beta/latest repository`,
-				);
-				setAuthActions([
-					"fork ioBroker.repositories to the user or organization you choose (if not yet done)",
-					"create a new branch",
-					"update sources-dist.json",
-					"create a pull request for those changes",
-				]);
-				break;
-			case "to-stable":
-				setAuthReason(
-					`update ioBroker.${name} in the stable repository`,
-				);
-				setAuthActions([
-					"fork ioBroker.repositories to the user or organization you choose (if not yet done)",
-					"create a new branch",
-					"update sources-dist-stable.json",
-					"create a pull request for those changes",
-				]);
-				break;
-		}
-	}, [releaseAction, name]);
+	const consent = releaseAction
+		? getConsent(t, releaseAction, name)
+		: undefined;
 
 	const handleConsent = (ok: boolean) => {
-		setAuthReason(undefined);
+		setConsentOpen(false);
 		if (ok) {
 			let redirect = encodeURIComponent(
 				`${location.pathname}/~${releaseAction}`,
@@ -294,6 +321,7 @@ export function Releases() {
 	const setReleaseInfo = (action: ReleaseAction, version?: string) => {
 		setReleaseVersion(version);
 		setReleaseAction(action);
+		setConsentOpen(true);
 	};
 	const handleCreateRelease = () => setReleaseInfo("release");
 	const handleToLatest = () => setReleaseInfo("to-latest");
@@ -313,10 +341,10 @@ export function Releases() {
 						component="span"
 						sx={{ display: { xs: "none", md: "inline" } }}
 					>
-						{row.date}
+						{row.time && formatDate(row.time, language, false)}
 					</Box>
 					<Box component="span" sx={{ display: { md: "none" } }}>
-						{row.shortDate}
+						{row.time && formatDate(row.time, language, true)}
 					</Box>
 				</TableCell>
 				<TableCell>
@@ -329,8 +357,8 @@ export function Releases() {
 						</Link>
 					)}
 					{!row.commit && (
-						<Tooltip title="No git tag found for this release">
-							<span>n/a</span>
+						<Tooltip title={t("No git tag found for this release")}>
+							<span>{t("n/a")}</span>
 						</Tooltip>
 					)}
 				</TableCell>
@@ -345,7 +373,7 @@ export function Releases() {
 								startIcon={<NpmIcon />}
 								onClick={handleCreateRelease}
 							>
-								Create new release
+								{t("Create new release")}
 							</Button>
 						)}
 						{row.action === "to-stable" && (
@@ -356,7 +384,7 @@ export function Releases() {
 								startIcon={<IoBrokerIcon />}
 								onClick={() => handleToStable(row.version)}
 							>
-								Set as stable
+								{t("Set as stable")}
 							</Button>
 						)}
 						{row.action === "to-latest" && (
@@ -367,7 +395,7 @@ export function Releases() {
 								startIcon={<LatestIcon />}
 								onClick={handleToLatest}
 							>
-								Add to latest
+								{t("Add to latest")}
 							</Button>
 						)}
 						{row.prUrl && (
@@ -379,7 +407,7 @@ export function Releases() {
 								target="_blank"
 								startIcon={<GitHubIcon />}
 							>
-								View PR
+								{t("View PR")}
 							</Button>
 						)}
 					</TableCell>
@@ -390,9 +418,9 @@ export function Releases() {
 	return (
 		<Paper>
 			<AuthConsentDialog
-				reason={authReason || ""}
-				actions={authActions}
-				open={!!authReason}
+				reason={consent?.reason ?? ""}
+				actions={consent?.actions ?? []}
+				open={consentOpen && !!consent}
 				onCancel={() => handleConsent(false)}
 				onContinue={() => handleConsent(true)}
 			/>
@@ -408,12 +436,12 @@ export function Releases() {
 							sx={sxButton}
 							onClick={handleCreateRelease}
 						>
-							Create initial release
+							{t("Create initial release")}
 						</Button>
 					}
 				>
-					<AlertTitle>Not on npm</AlertTitle>
-					This adapter was not yet published on npm.
+					<AlertTitle>{t("Not on npm")}</AlertTitle>
+					{t("This adapter was not yet published on npm.")}
 				</Alert>
 			)}
 			{canPush && hasReleaseScript === false && (
@@ -427,21 +455,22 @@ export function Releases() {
 							href="https://github.com/AlCalzone/release-script#installation"
 							target="_blank"
 						>
-							Learn more
+							{t("Learn more")}
 						</Button>
 					}
 				>
-					<AlertTitle>No release script</AlertTitle>
-					This adapter is not configured to use the release script.
-					You won't be able to create new releases from this page.
+					<AlertTitle>{t("No release script")}</AlertTitle>
+					{t(
+						"This adapter is not configured to use the release script. You won't be able to create new releases from this page.",
+					)}
 				</Alert>
 			)}
 			{canPush === false && (
 				<Alert severity="info">
-					<AlertTitle>No push permissions</AlertTitle>
-					You don't have push permissions for this adapter. Therefore
-					you won't be able to create new releases or update
-					ioBroker.repositories.
+					<AlertTitle>{t("No push permissions")}</AlertTitle>
+					{t(
+						"You don't have push permissions for this adapter. Therefore you won't be able to create new releases or update ioBroker.repositories.",
+					)}
 				</Alert>
 			)}
 			{rows?.length !== 0 && (
@@ -450,10 +479,12 @@ export function Releases() {
 						<TableHead>
 							<TableRow>
 								<TableCell sx={sxIcons}></TableCell>
-								<TableCell>Release</TableCell>
-								<TableCell>Date</TableCell>
-								<TableCell>Commit</TableCell>
-								{canPush && <TableCell>Action</TableCell>}
+								<TableCell>{t("Release")}</TableCell>
+								<TableCell>{t("Date")}</TableCell>
+								<TableCell>{t("Commit")}</TableCell>
+								{canPush && (
+									<TableCell>{t("Action")}</TableCell>
+								)}
 							</TableRow>
 						</TableHead>
 						<TableBody>

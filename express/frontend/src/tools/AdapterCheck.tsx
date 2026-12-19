@@ -24,6 +24,7 @@ import { OverridableComponent } from "@mui/material/OverridableComponent";
 import { useEffect, useState } from "react";
 import Chart from "react-google-charts";
 import { useSearchParams } from "react-router";
+import { useTranslation } from "../contexts/LanguageContext";
 import { useUserToken } from "../contexts/UserContext";
 import { GitHubComm } from "../lib/gitHub";
 import { checkAdapter, CheckResult, getMyAdapterRepos } from "../lib/ioBroker";
@@ -110,6 +111,7 @@ export function MessageText({ message }: { message: string }) {
 
 export function AdapterCheck() {
 	const token = useUserToken();
+	const t = useTranslation();
 	const [searchParams] = useSearchParams();
 	const [repoNames, setRepoNames] = useState<string[]>([]);
 	const [repoName, setRepoName] = useState("");
@@ -179,10 +181,10 @@ export function AdapterCheck() {
 	};
 
 	const graphData = [
-		["Result", "Count"],
-		["Errors", messages.filter((m) => m.type === "error").length],
-		["Warnings", messages.filter((m) => m.type === "warning").length],
-		["OK", messages.filter((m) => m.type === "check").length],
+		[t("Result"), t("Count")],
+		[t("Errors"), messages.filter((m) => m.type === "error").length],
+		[t("Warnings"), messages.filter((m) => m.type === "warning").length],
+		[t("OK"), messages.filter((m) => m.type === "check").length],
 	];
 
 	return (
@@ -193,7 +195,7 @@ export function AdapterCheck() {
 					marginBottom: 1,
 				}}
 			>
-				Adapter Check
+				{t("Adapter Check")}
 			</Typography>
 
 			<Grid container spacing={1} sx={{ alignItems: "center" }}>
@@ -238,7 +240,7 @@ export function AdapterCheck() {
 						renderInput={(params) => (
 							<TextField
 								{...params}
-								label="Branch (optional)"
+								label={t("Branch (optional)")}
 								variant="outlined"
 							/>
 						)}
@@ -251,7 +253,7 @@ export function AdapterCheck() {
 						disabled={!repoName || busy}
 						onClick={handleStartClick}
 					>
-						Start Check
+						{t("Start Check")}
 					</Button>
 				</Grid>
 			</Grid>
@@ -260,7 +262,7 @@ export function AdapterCheck() {
 				<>
 					<Divider sx={sxDivider} />
 					<Typography variant="h5">
-						<CircularProgress /> {`Checking ${repoName}...`}
+						<CircularProgress /> {t("Checking %s...", repoName)}
 					</Typography>
 				</>
 			)}

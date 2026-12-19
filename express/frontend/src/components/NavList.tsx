@@ -15,6 +15,7 @@ import {
 } from "../contexts/AdapterContext";
 import { useAdapterList } from "../contexts/AdapterListContext";
 import { useDrawerContext } from "../contexts/DrawerContext";
+import { useTranslation } from "../contexts/LanguageContext";
 import { useUserContext } from "../contexts/UserContext";
 import {
 	AdapterCheckIcon,
@@ -70,35 +71,40 @@ function NavListItem({
 
 export function NavList() {
 	const { user } = useUserContext();
+	const t = useTranslation();
 	const {
 		adapters: { own, watches, favorites },
 	} = useAdapterList();
 	return (
 		<>
-			<NavListItem link="/" title="Dashboard" icon={<DashboardIcon />} />
+			<NavListItem
+				link="/"
+				title={t("Dashboard")}
+				icon={<DashboardIcon />}
+			/>
 
 			<Divider />
 
 			<NavListItem
 				link="/create-adapter"
-				title="Adapter Creator"
+				title={t("Adapter Creator")}
 				icon={<CreateAdapterIcon />}
 			/>
 			<NavListItem
 				link="/ai-development"
-				title="AI Development"
+				title={t("AI Development")}
 				icon={<AiDevelopmentIcon />}
 			/>
 			{user && (
 				<>
 					<NavListItem
 						link="/adapter-check"
-						title="Adapter Check"
+						title={t("Adapter Check")}
 						icon={<AdapterCheckIcon />}
 					/>
 					<NavListItem
 						link="/statistics"
-						title="Adapter Statistics"
+						title={t("Adapter Statistics")}
 						icon={<StatisticsIcon />}
 					/>
 				</>

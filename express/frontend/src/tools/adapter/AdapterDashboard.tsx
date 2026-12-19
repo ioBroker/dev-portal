@@ -16,7 +16,9 @@ import {
 	DashboardCardProps,
 } from "../../components/dashboard/DashboardCard";
 import { LatestIcon, StatisticsIcon } from "../../components/Icons";
+import { Rating } from "../../../../backend/src/global/iobroker";
 import { useAdapterContext } from "../../contexts/AdapterContext";
+import { useTranslation } from "../../contexts/LanguageContext";
 import {
 	getAllRatings,
 	getCurrentVersions,
@@ -25,51 +27,63 @@ import {
 
 export function AdapterDashboard() {
 	const { name } = useAdapterContext();
-	const [cards, setCards] = useState<DashboardCardProps[]>([]);
+	const t = useTranslation();
+	const [info, setInfo] = useState<{
+		hasStatistics: boolean;
+		rating?: Rating;
+	}>();
 
 	useEffect(() => {
-		setCards([]);
-		const loadCards = async () => {
+		setInfo(undefined);
+		const loadInfo = async () => {
 			const [latest, ratings, versions] = await Promise.all([
 				getLatest(),
 				getAllRatings(),
 				getCurrentVersions(name).catch(() => null),
 			]);
-			const cards: DashboardCardProps[] = [];
-			cards.push({
-				title: "Releases",
-				icon: <LatestIcon />,
-				text: "Manage releases of your adapter.",
-				badges: {
-					"npm version": `https://img.shields.io/npm/v/iobroker.${name}.svg`,
-					"Stable version": `https://iobroker.live/badges/${name}-stable.svg`,
-				},
-				to: "releases",
-				buttons: [<CardButton text="Manage" to="releases" />],
+			setInfo({
+				hasStatistics: !!(latest[name] || versions?.total),
+				rating: ratings[name]?.rating,
 			});
-			if (latest[name] || versions?.total) {
-				cards.push({
-					title: "Statistics",
-					icon: <StatisticsIcon />,
-					text: "Learn more about the usage and distribution of your adapter.",
-					to: "statistics",
-					buttons: [<CardButton text="Show" to="statistics" />],
-				});
-			}
-			if (ratings[name]) {
-				cards.push({
-					title: "Ratings",
-					icon: <StarIcon />,
-					text: "Have a look at how users are rating your adapter.",
-					rating: ratings[name].rating,
-					to: "ratings",
-					buttons: [<CardButton text="Show" to="ratings" />],
-				});
-			}
-			setCards(cards);
 		};
-		loadCards().catch(console.error);
+		loadInfo().catch(console.error);
 	}, [name]);
+
+	const cards: DashboardCardProps[] = [];
+	if (info) {
+		cards.push({
+			title: t("Releases"),
+			icon: <LatestIcon />,
+			text: t("Manage releases of your adapter."),
+			badges: {
+				"npm version": `https://img.shields.io/npm/v/iobroker.${name}.svg`,
+				"Stable version": `https://iobroker.live/badges/${name}-stable.svg`,
+			},
+			to: "releases",
+			buttons: [<CardButton text={t("Manage")} to="releases" />],
+		});
+		if (info.hasStatistics) {
+			cards.push({
+				title: t("Statistics"),
+				icon: <StatisticsIcon />,
+				text: t(
+					"Learn more about the usage and distribution of your adapter.",
+				),
+				to: "statistics",
+				buttons: [<CardButton text={t("Show")} to="statistics" />],
+			});
+		}
+		if (info.rating) {
+			cards.push({
+				title: t("Ratings"),
+				icon: <StarIcon />,
+				text: t("Have a look at how users are rating your adapter."),
+				rating: info.rating,
+				to: "ratings",
+				buttons: [<CardButton text={t("Show")} to="ratings" />],
+			});
+		}
+	}
 
 	return (
 		<>

@@ -18,6 +18,11 @@ import {
 	AdapterListType,
 	useAdapterList,
 } from "../../contexts/AdapterListContext";
+import {
+	TFunction,
+	useLanguage,
+	useTranslation,
+} from "../../contexts/LanguageContext";
 import { useUserContext } from "../../contexts/UserContext";
 import { GitHubComm } from "../../lib/gitHub";
 import {
@@ -49,11 +54,13 @@ export function AdapterCard({ type }: { type: AdapterListType }) {
 		adapters: { favorites },
 	} = useAdapterList();
 	const { name, repoName, info, repo } = useAdapterContext();
+	const { language, t } = useLanguage();
 
 	const [rating, setRating] = useState<IoBrokerRating>();
 	const text =
+		info?.desc?.[language] ||
 		info?.desc?.en ||
-		(repo ? repo.description || "No description available" : "...");
+		(repo ? repo.description || t("No description available") : "...");
 	const isFavorite = !!favorites?.some(
 		(f) => f.owner === repoName.owner && f.name === repoName.name,
 	);
@@ -104,11 +111,30 @@ export function AdapterCard({ type }: { type: AdapterListType }) {
 	);
 }
 
+function getOpenCountText(t: TFunction, pullRequests: number, issues: number) {
+	const prText =
+		pullRequests === 0
+			? t("no open PRs")
+			: pullRequests === 1
+				? t("1 open PR")
+				: t("%s open PRs", pullRequests);
+	const issueText =
+		issues === 0
+			? t("no open issues")
+			: issues === 1
+				? t("1 open issue")
+				: t("%s open issues", issues);
+	return `${prText} / ${issueText}`;
+}
+
 export function AdapterGitHubButton() {
-	const [counts, setCounts] = useState("");
-	const [color, setColor] = useState<"primary" | "error">("primary");
+	const [counts, setCounts] = useState<{
+		pullRequests: number;
+		issues: number;
+	}>();
 	const { user } = useUserContext();
 	const { repo } = useAdapterContext();
+	const t = useTranslation();
 
 	useEffect(() => {
 		const loadPullRequests = async () => {
@@ -116,7 +142,7 @@ export function AdapterGitHubButton() {
 				return;
 			}
 			if (!repo.open_issues) {
-				setCounts("no open PRs / no open issues");
+				setCounts({ pullRequests: 0, issues: 0 });
 				return;
 			}
 
@@ -125,23 +151,23 @@ export function AdapterGitHubButton() {
 				.getRepo(repo)
 				.getPullRequests("open");
 			const prCount = pullRequests.length;
-			const issueCount = repo.open_issues - prCount;
-			const getText = (value: number, type: string) => {
-				return `${value || "no"} open ${type}${value === 1 ? "" : "s"}`;
-			};
-
-			setCounts(
-				`${getText(prCount, "PR")} / ${getText(issueCount, "issue")}`,
-			);
-			setColor(prCount > 0 ? "error" : "primary");
+			setCounts({
+				pullRequests: prCount,
+				issues: repo.open_issues - prCount,
+			});
 		};
 		loadPullRequests().catch(console.error);
 	}, [repo, user]);
 
+	const color = counts?.pullRequests ? "error" : "primary";
+	const title = counts
+		? `${t("GitHub Repository")} (${getOpenCountText(t, counts.pullRequests, counts.issues)})`
+		: t("GitHub Repository");
+
 	return (
 		<CardButton
 			icon={
-				<Tooltip title={`GitHub Repository (${counts})`}>
+				<Tooltip title={title}>
 					<Badge badgeContent={repo?.open_issues} color={color}>
 						<GitHubIcon />
 					</Badge>
@@ -155,6 +181,7 @@ export function AdapterGitHubButton() {
 
 export function AdapterNpmButton() {
 	const { name } = useAdapterContext();
+	const t = useTranslation();
 	const [latestVersion, setLatestVersion] = useState<string>();
 	useEffect(() => {
 		const tryGetPackage = async () => {
@@ -172,7 +199,11 @@ export function AdapterNpmButton() {
 
 	return (
 		<Tooltip
-			title={`npm Package ${latestVersion ? `(latest version: ${latestVersion})` : "not found"}`}
+			title={
+				latestVersion
+					? t("npm package (latest version: %s)", latestVersion)
+					: t("npm package not found")
+			}
 		>
 			<span>
 				<CardButton
@@ -187,10 +218,11 @@ export function AdapterNpmButton() {
 
 export function AdapterCheckButton() {
 	const { repo } = useAdapterContext();
+	const t = useTranslation();
 	return (
 		<CardButton
 			icon={
-				<Tooltip title="Start Adapter Check">
+				<Tooltip title={t("Start Adapter Check")}>
 					<AdapterCheckIcon />
 				</Tooltip>
 			}
@@ -202,6 +234,7 @@ export function AdapterCheckButton() {
 
 export function AdapterDiscoveryButton() {
 	const { name } = useAdapterContext();
+	const t = useTranslation();
 	const [discoveryLink, setDiscoveryLink] = useState<string>();
 
 	useEffect(() => {
@@ -218,9 +251,11 @@ export function AdapterDiscoveryButton() {
 	}, [name]);
 	return (
 		<Tooltip
-			title={`${
-				discoveryLink ? "S" : "Not s"
-			}upported by ioBroker.discovery`}
+			title={
+				discoveryLink
+					? t("Supported by ioBroker.discovery")
+					: t("Not supported by ioBroker.discovery")
+			}
 		>
 			<span>
 				<CardButton
@@ -248,8 +283,8 @@ const SentryErrorBadge = forwardRef(
 
 export function AdapterSentryButton() {
 	const { name } = useAdapterContext();
+	const t = useTranslation();
 	const [projects, setProjects] = useState<ProjectInfo[]>([]);
-	const [tooltip, setTooltip] = useState("Sentry available for this adapter");
 	const [errorCount, setErrorCount] = useState<number[]>();
 	const [errorCounts, setErrorCounts] = useState<number[][]>([]);
 	const [open, setOpen] = useState(false);
@@ -286,23 +321,19 @@ export function AdapterSentryButton() {
 				e.reduce((old, err) => old + err, 0),
 			);
 			setErrorCount(totalErrors);
-
-			if (totalErrors[0]) {
-				setTooltip(
-					`Sentry (${totalErrors[0]} errors in the last 24 hours)`,
-				);
-			} else {
-				setTooltip(
-					`Sentry (${totalErrors[1]} errors in the last 30 days)`,
-				);
-			}
 		};
 		loadProjects().catch(console.error);
 	}, [name]);
 
+	const tooltip = !errorCount
+		? t("Sentry available for this adapter")
+		: errorCount[0]
+			? t("Sentry (%s errors in the last 24 hours)", errorCount[0])
+			: t("Sentry (%s errors in the last 30 days)", errorCount[1]);
+
 	if (projects.length === 0) {
 		return (
-			<Tooltip title="Sentry not used by this adapter">
+			<Tooltip title={t("Sentry not used by this adapter")}>
 				<span>
 					<CardButton disabled icon={<SentryIcon />} />
 				</span>
@@ -348,7 +379,7 @@ export function AdapterSentryButton() {
 					open={open}
 				>
 					<DialogTitle id="sentry-dialog-title">
-						Choose Sentry project
+						{t("Choose Sentry project")}
 					</DialogTitle>
 					<List>
 						{projects.map((project, index) => (
@@ -384,6 +415,7 @@ export function AdapterSentryButton() {
 
 export function AdapterWeblateButton() {
 	const { name } = useAdapterContext();
+	const t = useTranslation();
 	const [weblateLink, setWeblateLink] = useState<string>();
 
 	useEffect(() => {
@@ -405,9 +437,11 @@ export function AdapterWeblateButton() {
 
 	return (
 		<Tooltip
-			title={`Translations ${
-				weblateLink ? "" : "not "
-			}available on Weblate`}
+			title={
+				weblateLink
+					? t("Translations available on Weblate")
+					: t("Translations not available on Weblate")
+			}
 		>
 			<span>
 				<CardButton
