@@ -12,6 +12,7 @@ import { Releases } from "./tools/adapter/releases/Releases";
 import { UpdateRepositoriesDialog } from "./tools/adapter/releases/UpdateRepositoriesDialog";
 import { Statistics } from "./tools/adapter/statistics/Statistics";
 import { AdapterCheck } from "./tools/AdapterCheck";
+import { AiDevelopment } from "./tools/AiDevelopment";
 import { StartCreateAdapter } from "./tools/create-adapter/StartCreateAdapter";
 import { Wizard } from "./tools/create-adapter/Wizard";
 import { RepoStatistics } from "./tools/repo-statistics/RepoStatistics";
@@ -38,6 +39,10 @@ export const router = createBrowserRouter([
 								element: <Wizard />,
 							},
 						],
+					},
+					{
+						path: "/ai-development",
+						element: <AiDevelopment />,
 					},
 					{
 						path: "/adapter-check",

@@ -18,6 +18,7 @@ import { useDrawerContext } from "../contexts/DrawerContext";
 import { useUserContext } from "../contexts/UserContext";
 import {
 	AdapterCheckIcon,
+	AiDevelopmentIcon,
 	CreateAdapterIcon,
 	DashboardIcon,
 	StatisticsIcon,
@@ -82,6 +83,11 @@ export function NavList() {
 				link="/create-adapter"
 				title="Adapter Creator"
 				icon={<CreateAdapterIcon />}
+			/>
+			<NavListItem
+				link="/ai-development"
+				title="AI Development"
+				icon={<AiDevelopmentIcon />}
 			/>
 			{user && (
 				<>

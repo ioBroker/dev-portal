@@ -9,6 +9,7 @@ import TipsAndUpdatesIcon from "@mui/icons-material/TipsAndUpdates";
 import { CardButton } from "../CardButton";
 import {
 	AdapterCheckIcon,
+	AiDevelopmentIcon,
 	CreateAdapterIcon,
 	GitHubIcon,
 	StatisticsIcon,
@@ -132,6 +133,13 @@ export function getToolsCards(isLoggedIn: boolean) {
 			text: "Create a new ioBroker adapter by answering questions. The resulting adapter can be downloaded as a zip file or directly exported to a new GitHub repository.",
 			to: "/create-adapter",
 			buttons: [<CardButton text="Open" to="/create-adapter" />],
+		},
+		{
+			title: "AI Development",
+			icon: <AiDevelopmentIcon />,
+			text: "Connect your AI assistant to the ioBroker RAG server, so that it works with the current documentation, templates and rules instead of outdated training data.",
+			to: "/ai-development",
+			buttons: [<CardButton text="Open" to="/ai-development" />],
 		},
 		{
 			title: "Adapter Check",

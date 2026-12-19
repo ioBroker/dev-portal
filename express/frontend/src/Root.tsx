@@ -130,16 +130,50 @@ export function Root() {
 					<Typography
 						variant="h6"
 						color="inherit"
-						noWrap
-						sx={{ flexGrow: 1 }}
+						component="div"
+						sx={{
+							flexGrow: 1,
+							minWidth: 0,
+							display: "flex",
+							alignItems: "center",
+						}}
 					>
 						<Link
 							component={RouterLink}
 							to="/"
 							color="inherit"
 							underline="hover"
+							sx={{
+								display: "inline-flex",
+								alignItems: "center",
+								gap: 1.5,
+								minWidth: 0,
+							}}
 						>
-							ioBroker Developer Portal
+							{/* on a white disc, so that the blue logo stays visible on the blue bar of the light theme */}
+							<Box
+								component="img"
+								src="/logo192.png"
+								alt=""
+								sx={{
+									width: 36,
+									height: 36,
+									flexShrink: 0,
+									p: "3px",
+									borderRadius: "50%",
+									backgroundColor: "#fff",
+								}}
+							/>
+							<Box
+								component="span"
+								sx={{
+									overflow: "hidden",
+									textOverflow: "ellipsis",
+									whiteSpace: "nowrap",
+								}}
+							>
+								ioBroker Developer Portal
+							</Box>
 						</Link>
 					</Typography>
 					<Button
