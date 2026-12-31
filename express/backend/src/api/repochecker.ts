@@ -1,8 +1,10 @@
 import { CheckRequest, CheckResult, handler } from "@iobroker/repochecker";
+import { randomUUID } from "crypto";
 import { Request, Router } from "express";
 import Cookies from "universal-cookie";
 import cookiesMiddleware from "universal-cookie-express";
 import { COOKIE_NAME_PORTAL_TOKEN } from "../auth";
+import { CheckJobCreated, CheckJobState } from "../global/repochecker";
 import { getGitHubLogin } from "./user";
 
 const router = Router();
@@ -19,8 +21,22 @@ export const MAX_QUEUED_CHECKS = 10;
 let runningChecks = 0;
 const waitingChecks: (() => void)[] = [];
 
+// Finished jobs are kept for a while, so a lost poll response can be repeated.
+export const FINISHED_JOB_TTL_MS = 10 * 60 * 1000;
+
+interface CheckJob {
+	id: string;
+	ghToken: string;
+	url: string;
+	branch?: string;
+	state: CheckJobState;
+}
+
+// Jobs are only kept in memory, so they are lost when the server restarts.
+const jobs = new Map<string, CheckJob>();
+
 // Only one check per user (GitHub token) may be running or queued at a time.
-const activeTokens = new Set<string>();
+const activeTokens = new Map<string, CheckJob>();
 
 function isQueueFull() {
 	return (
@@ -97,31 +113,9 @@ function runRepochecker(request: CheckRequest): Promise<CheckResult> {
 	});
 }
 
-router.get("/api/repochecker/", cookiesMiddleware(), async function (req, res) {
-	const cookies = (req as any)["universalCookies"] as Cookies;
-	const ghToken: string | undefined = cookies.get(COOKIE_NAME_PORTAL_TOKEN);
-	if (!ghToken) {
-		res.status(401).send("Not logged in");
-		return;
-	}
-	if (activeTokens.has(ghToken)) {
-		res.status(429).send(
-			"A repository check is already running for your account; please try again later",
-		);
-		return;
-	}
-	if (isQueueFull()) {
-		res.status(429).send(
-			"Too many repository checks are waiting; please try again later",
-		);
-		return;
-	}
-
-	// Everything up to the first await runs synchronously, so the capacity
-	// checks above and the queue admission in withCheckSlot() stay atomic.
-	activeTokens.add(ghToken);
-	const url = req.query.url as string;
-	const branch = req.query.branch as string | undefined;
+// Runs in the background, so all errors are handled here and it never rejects.
+async function runCheckJob(job: CheckJob, req: Request) {
+	const { ghToken, url, branch } = job;
 	const checkId = ++lastCheckId;
 	const requestedAt = Date.now();
 
@@ -134,22 +128,11 @@ router.get("/api/repochecker/", cookiesMiddleware(), async function (req, res) {
 	);
 	const log = (write: (what: string) => void) => void what.then(write);
 
-	// A proxy (e.g. nginx with its 60s default timeout) may give up before the check is done
-	res.on("close", () => {
-		if (!res.writableFinished) {
-			const closedAfter = seconds(requestedAt);
-			log((what) =>
-				console.warn(
-					`Repochecker ${what}: connection closed by client or proxy after ${closedAfter}, before the result was sent`,
-				),
-			);
-		}
-	});
-
 	let startedAt = requestedAt;
 	try {
 		const result = await withCheckSlot(
 			() => {
+				job.state = { status: "running" };
 				startedAt = Date.now();
 				const queued = seconds(requestedAt, startedAt);
 				log((what) =>
@@ -176,7 +159,11 @@ router.get("/api/repochecker/", cookiesMiddleware(), async function (req, res) {
 				`Repochecker ${what} finished with ${describeResult(result)}, time needed ${seconds(requestedAt, finishedAt)} (queued ${seconds(requestedAt, startedAt)}, checking ${seconds(startedAt, finishedAt)})`,
 			),
 		);
-		res.status(result.statusCode).send(result.body);
+		job.state = {
+			status: "done",
+			statusCode: result.statusCode,
+			result: result.body,
+		};
 	} catch {
 		const failedAfter = seconds(requestedAt);
 		log((what) =>
@@ -184,10 +171,81 @@ router.get("/api/repochecker/", cookiesMiddleware(), async function (req, res) {
 				`Repochecker ${what} failed, time needed ${failedAfter}`,
 			),
 		);
-		res.status(500).send("Repochecker request failed");
+		job.state = {
+			status: "done",
+			statusCode: 500,
+			result: "Repochecker request failed",
+		};
 	} finally {
 		activeTokens.delete(ghToken);
+		setTimeout(() => jobs.delete(job.id), FINISHED_JOB_TTL_MS).unref();
 	}
+}
+
+// A check may take longer than proxies keep a connection open (e.g. 120s at
+// Cloudflare), so this only starts it; the result is polled with the job ID.
+router.post("/api/repochecker/", cookiesMiddleware(), function (req, res) {
+	res.set("Cache-Control", "no-store");
+	const cookies = (req as any)["universalCookies"] as Cookies;
+	const ghToken: string | undefined = cookies.get(COOKIE_NAME_PORTAL_TOKEN);
+	if (!ghToken) {
+		res.status(401).send("Not logged in");
+		return;
+	}
+	const url = req.query.url as string;
+	const branch = req.query.branch as string | undefined;
+	const activeJob = activeTokens.get(ghToken);
+	if (activeJob) {
+		if (activeJob.url === url && activeJob.branch === branch) {
+			// e.g. after a page reload: pick up the check that is already running
+			const created: CheckJobCreated = { jobId: activeJob.id };
+			res.status(202).json(created);
+			return;
+		}
+		res.status(429).send(
+			"A repository check is already running for your account; please try again later",
+		);
+		return;
+	}
+	if (isQueueFull()) {
+		res.status(429).send(
+			"Too many repository checks are waiting; please try again later",
+		);
+		return;
+	}
+
+	// runCheckJob() runs synchronously up to its first await, so the capacity
+	// checks above and the queue admission in withCheckSlot() stay atomic.
+	const job: CheckJob = {
+		id: randomUUID(),
+		ghToken,
+		url,
+		branch,
+		state: { status: "queued" },
+	};
+	jobs.set(job.id, job);
+	activeTokens.set(ghToken, job);
+	void runCheckJob(job, req);
+
+	const created: CheckJobCreated = { jobId: job.id };
+	res.status(202).json(created);
+});
+
+router.get("/api/repochecker/:jobId", cookiesMiddleware(), function (req, res) {
+	res.set("Cache-Control", "no-store");
+	const cookies = (req as any)["universalCookies"] as Cookies;
+	const ghToken: string | undefined = cookies.get(COOKIE_NAME_PORTAL_TOKEN);
+	if (!ghToken) {
+		res.status(401).send("Not logged in");
+		return;
+	}
+	const job = jobs.get(req.params.jobId as string);
+	if (!job || job.ghToken !== ghToken) {
+		// don't reveal whether the job exists for another user
+		res.status(404).send("Repository check not found");
+		return;
+	}
+	res.status(job.state.status === "done" ? 200 : 202).json(job.state);
 });
 
 export default router;

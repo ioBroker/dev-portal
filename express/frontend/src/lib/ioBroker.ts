@@ -11,6 +11,10 @@ import {
 	StableAdapters,
 } from "../../../backend/src/global/iobroker";
 import {
+	CheckJobCreated,
+	CheckJobState,
+} from "../../../backend/src/global/repochecker";
+import {
 	ProjectInfo,
 	ProjectStatistics,
 } from "../../../backend/src/global/sentry";
@@ -312,12 +316,79 @@ export interface CheckResults {
 	errors: CheckResult[];
 }
 
-export async function checkAdapter(repoName: string, branchName?: string) {
+const CHECK_POLL_INTERVAL_MS = 2000;
+const CHECK_POLL_TIMEOUT_MS = 15 * 1000;
+const CHECK_MAX_DURATION_MS = 30 * 60 * 1000;
+const CHECK_MAX_FAILED_POLLS = 5;
+
+/** Network errors, timeouts and errors of a proxy, which may be gone with the next request. */
+function isTemporaryError(error: unknown) {
+	if (!axios.isAxiosError(error)) {
+		return false;
+	}
+	const status = error.response?.status;
+	return (
+		!status ||
+		(status >= 502 && status <= 504) ||
+		(status >= 520 && status <= 529)
+	);
+}
+
+/**
+ * Starts the check and polls for its result: a check can take longer than
+ * proxies keep a connection open.
+ */
+export async function checkAdapter(
+	repoName: string,
+	branchName?: string,
+): Promise<CheckResults> {
 	const url = new URL(getApiUrl("repochecker/"), window.location.origin);
 	url.searchParams.set("url", `https://github.com/${repoName}`);
 	if (branchName) {
 		url.searchParams.set("branch", branchName);
 	}
-	const { data } = await axios.get<CheckResults>(url.toString());
-	return data;
+	const { data: job } = await axios.post<CheckJobCreated>(url.toString());
+
+	const jobUrl = getApiUrl(`repochecker/${uc(job.jobId)}`);
+	const giveUpAt = Date.now() + CHECK_MAX_DURATION_MS;
+	let failedPolls = 0;
+	while (Date.now() < giveUpAt) {
+		await new Promise((resolve) =>
+			setTimeout(resolve, CHECK_POLL_INTERVAL_MS),
+		);
+
+		let state: CheckJobState;
+		try {
+			const response = await axios.get<CheckJobState>(jobUrl, {
+				timeout: CHECK_POLL_TIMEOUT_MS,
+			});
+			state = response.data;
+			failedPolls = 0;
+		} catch (error) {
+			if (axios.isAxiosError(error) && error.response?.status === 404) {
+				throw new Error(
+					"The adapter check was lost, e.g. because the server was restarted. Please start it again.",
+				);
+			}
+			if (
+				!isTemporaryError(error) ||
+				++failedPolls > CHECK_MAX_FAILED_POLLS
+			) {
+				throw error;
+			}
+			continue;
+		}
+
+		if (state.status === "done") {
+			if (state.statusCode < 200 || state.statusCode >= 300) {
+				throw new Error(
+					`The adapter check failed with status ${state.statusCode}: ${state.result}`,
+				);
+			}
+			return JSON.parse(state.result);
+		}
+	}
+	throw new Error(
+		"The adapter check did not finish in time. Please try again later.",
+	);
 }

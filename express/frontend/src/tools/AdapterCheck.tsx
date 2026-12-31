@@ -57,10 +57,15 @@ export class Message {
 
 	constructor(
 		public readonly type: MessageType,
-		result: CheckResult,
+		result: CheckResult | Error,
 	) {
-		this.text =
-			typeof result === "string" ? result : JSON.stringify(result);
+		if (result instanceof Error) {
+			// JSON.stringify() would only return "{}"
+			this.text = result.message;
+		} else {
+			this.text =
+				typeof result === "string" ? result : JSON.stringify(result);
+		}
 	}
 }
 
