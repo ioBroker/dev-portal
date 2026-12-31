@@ -12,6 +12,10 @@ export const tempDir = path.join(
 	"ws-apps",
 );
 
+// Actions like "npm install" send nothing for a long time; without a regular
+// ping, proxies would close the idle connection.
+export const PING_INTERVAL_MS = 30 * 1000;
+
 console.log(`Clearing ${tempDir}`);
 rm(tempDir, { recursive: true, force: true }).catch(
 	(e: any) => e && console.error(e),
@@ -39,8 +43,15 @@ export abstract class WebSocketConnectionHandler<
 
 		this.logLocal("Client connected, using temp dir", this.rootDir);
 
+		const pingInterval = setInterval(() => {
+			if (client.readyState === WebSocket.OPEN) {
+				client.ping();
+			}
+		}, PING_INTERVAL_MS);
+
 		client.on("error", (e) => this.logLocal("Client error", e));
 		client.on("close", (code, reason) => {
+			clearInterval(pingInterval);
 			this.logLocal("Closed", code, reason.toString());
 			rm(this.rootDir, { recursive: true, force: true }).catch((e) => {
 				e && this.logLocal("Rimraf error", e);
